@@ -1,4 +1,4 @@
-use std::{collections::HashMap, fs, println};
+use std::{collections::HashMap, fs, println, time::Instant};
 
 const FILENAME: &str = "./input/input.txt";
 
@@ -9,12 +9,13 @@ const START_WAYPOINT: char = 'r';
 const PREFERENCE_ORDER: [char; N_WAYPOINTS] = ['r', 'v', 'b', 'g', 'y', 'o'];
 
 fn main() {
+    let waypoints = parse_input(FILENAME);
+    let p1_start_instant = Instant::now();
+
     let mut waypoint_mapping = HashMap::new();
     for (idx, waypoint) in WAYPOINT_ORDER.iter().enumerate() {
         waypoint_mapping.insert(*waypoint, idx);
     }
-
-    let waypoints = parse_input(FILENAME);
 
     let mut current_waypoint = &START_WAYPOINT;
     let mut current_waypoint_idx = *waypoint_mapping.get(current_waypoint).unwrap();
@@ -32,16 +33,17 @@ fn main() {
             distance = (N_WAYPOINTS + next_waypoint_idx - current_waypoint_idx) % N_WAYPOINTS;
         }
 
-        println!(
-            "{} -> {}: distance {}",
-            current_waypoint, next_waypoint, distance
-        );
         total_distance += distance;
         current_waypoint = next_waypoint;
         current_waypoint_idx = next_waypoint_idx;
     }
     println!("Total distance: {}", total_distance);
+    println!(
+        "Part 1 solved in {}μs",
+        p1_start_instant.elapsed().as_micros()
+    );
 
+    let p2_start_instant = Instant::now();
     let mut total_optimal_distance = 0;
 
     let waypoint_counts = count_waypoints(&waypoints);
@@ -67,6 +69,11 @@ fn main() {
         }
     }
     println!("Total optimal distance: {}", total_optimal_distance);
+    println!(
+        "Part 2 solved in {}μs",
+        p2_start_instant.elapsed().as_micros()
+    );
+    println!("Total time: {}μs", p1_start_instant.elapsed().as_micros());
 }
 
 fn count_waypoints(waypoints: &Vec<char>) -> HashMap<char, usize> {

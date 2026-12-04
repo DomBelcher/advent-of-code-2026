@@ -1,4 +1,4 @@
-use std::fs;
+use std::{fs, time::Instant};
 
 const FILENAME: &str = "./input/input.txt";
 
@@ -30,6 +30,7 @@ impl TryFrom<char> for BarcodeColour {
 
 fn main() {
     let barcodes = parse_input(FILENAME);
+    let p1_start_instant = Instant::now();
 
     let mut total_instructions = 0;
     for barcode in barcodes.iter() {
@@ -38,6 +39,12 @@ fn main() {
         total_instructions += n_instructions;
     }
     println!("Total instructions: {}", total_instructions);
+    println!(
+        "Part 1 solved in {}μs",
+        p1_start_instant.elapsed().as_micros()
+    );
+
+    let p2_start_instant = Instant::now();
 
     let full_barcode = barcodes
         .iter()
@@ -47,11 +54,17 @@ fn main() {
 
     let n_instructions = solve_barcode(&full_barcode);
     println!("Can print full barcode in {} instructions", n_instructions);
+    println!(
+        "Part 2 solved in {}μs",
+        p2_start_instant.elapsed().as_micros()
+    );
+    println!("Total time: {}μs", p1_start_instant.elapsed().as_micros());
 }
 
 fn solve_barcode(barcode: &Vec<Option<BarcodeColour>>) -> usize {
     // I don't know if this is any faster than simply running try_solve all the time and ignoring the trivial cases
     // it doesn't really matter ¯\_(ツ)_/¯
+    // update: it barely seems to make a difference either way
     let barcode_len = barcode.len();
     let n_ineligible = barcode.iter().filter(|stripe| stripe.is_none()).count();
     if n_ineligible == 0 {
