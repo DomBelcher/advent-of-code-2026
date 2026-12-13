@@ -1,4 +1,4 @@
-use std::{cmp::Ordering, collections::HashMap, fmt::Debug};
+use std::{collections::HashMap, fmt::Debug};
 
 use crate::range::Range;
 
@@ -91,13 +91,6 @@ impl IntRangeSet {
             return;
         }
 
-        // println!("----INSERT----");
-        // println!("Current set: {:?}", self);
-        // println!("Inserting range: {:?}", new_range);
-        // if !new_range.is_default() {
-        //     new_range = new_range.as_default();
-        // }
-
         let last_range_idx_below_start = self.find_last_start_idx_below(new_range.start.value());
         let last_range_idx_below_end = self.find_last_start_idx_below(new_range.end.value());
 
@@ -136,9 +129,6 @@ impl IntRangeSet {
             last_range_idx_below_end - last_range_idx_below_start - 1
         };
 
-        // println!("idx before start: {}", last_range_idx_below_start);
-        // println!("idx before end: {}", last_range_idx_below_end);
-
         let last_range_before_start = self
             .get_range_by_idx(last_range_idx_below_start)
             .expect("range known to exist");
@@ -146,12 +136,6 @@ impl IntRangeSet {
         let last_range_before_end = self
             .get_range_by_idx(last_range_idx_below_end)
             .expect("range known to exist");
-
-        // println!("range before start: {:?}", last_range_before_start);
-        // println!("range before end: {:?}", last_range_before_end);
-
-        let overlaps_with_prev = last_range_before_start.contains(new_range.start.value());
-        let overlaps_with_last = last_range_before_end.contains(new_range.end.value());
 
         let with_prev = new_range.continuous_union(last_range_before_start);
 
@@ -198,13 +182,9 @@ impl IntRangeSet {
         deletion: Option<Deletion>,
     ) {
         if let Some(deletion_op) = deletion {
-            for deletion_idx in
-                deletion_op.start_idx..(deletion_op.start_idx + deletion_op.n_deletions)
-            {
+            for _ in deletion_op.start_idx..(deletion_op.start_idx + deletion_op.n_deletions) {
                 self.remove_by_idx(deletion_op.start_idx);
             }
-            // self.ordered_starts
-            //     .remove(deletion_op.start_idx, deletion_op.n_deletions);
         }
         self.ordered_starts
             .insert(insertion_position, new_range.start.value());
@@ -248,65 +228,6 @@ impl IntRangeSet {
 
         return None;
     }
-
-    // fn find_next_start_idx_above (&self, search_value: i64)
-
-    // pub fn insert(&mut self, new_range: Range) {
-    //     let mut insertions = vec![];
-    //     let mut removals = vec![];
-
-    //     let mut range_keys = self.ranges.keys().map(|v| *v).collect::<Vec<_>>();
-    //     range_keys.sort_by(|k1, k2| {
-    //         let cmp0 = k1.0.cmp(&k2.0);
-    //         if cmp0 != Ordering::Equal {
-    //             return cmp0;
-    //         }
-    //         return k1.1.cmp(&k2.1);
-    //     });
-
-    //     self.insert_(new_range, &range_keys, 0, &mut insertions, &mut removals);
-
-    //     for removal in removals {
-    //         self.ranges.remove(&(removal.start, removal.end));
-    //     }
-    //     for insertion in insertions {
-    //         self.ranges
-    //             .insert((insertion.start, insertion.end), insertion);
-    //     }
-    // }
-
-    // pub fn insert_(
-    //     &mut self,
-    //     new_range: Range,
-    //     range_keys: &Vec<(i64, i64)>,
-    //     current_key_idx: usize,
-    //     insertions: &mut Vec<Range>,
-    //     removals: &mut Vec<Range>,
-    //     // key_iter: &mut SliceIter<(i64, i64)>,
-    // ) {
-    //     let mut inserted = false;
-    //     for (key_idx, range_key) in range_keys[current_key_idx..].iter().enumerate() {
-    //         let current_range = self.ranges.get(range_key).expect("must be set");
-    //         if let Some(union) = current_range.union(&new_range) {
-    //             // let c = current_range.clone();
-    //             // insertions.push(union);
-    //             removals.push(current_range.clone());
-    //             self.insert_(
-    //                 union,
-    //                 range_keys,
-    //                 key_idx + 1,
-    //                 insertions,
-    //                 removals,
-    //                 // key_iter,
-    //             );
-    //             inserted = true;
-    //         }
-    //     }
-
-    //     if !inserted {
-    //         insertions.push(new_range);
-    //     }
-    // }
 
     pub fn print_ranges(&self) {
         println!("{:?}", self.ranges);

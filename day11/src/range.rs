@@ -174,24 +174,7 @@ impl Range {
             return Some(min_containing);
         }
         return None;
-
-        // if self.end + 1 == other.start
-        //     || self.contains(other.start)
-        //     || other.end + 1 == self.start
-        //     || self.contains(other.end)
-        // {
-        //     return Some(Range::new(
-        //         i64::min(self.start, other.start),
-        //         i64::max(self.end, other.end),
-        //     ));
-        // }
-
-        // return None;
     }
-
-    // pub fn union (&self, other: &Range) -> Vec<Range> {
-
-    // }
 }
 
 impl Sub<&Range> for i64 {
