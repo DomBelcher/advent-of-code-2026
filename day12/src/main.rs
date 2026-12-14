@@ -1,3 +1,4 @@
+mod a_star;
 mod room;
 mod room_mode;
 mod tile;
