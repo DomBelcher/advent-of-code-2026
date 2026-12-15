@@ -57,7 +57,7 @@ impl Instruction {
         if let Some(locations) = self.is_duplicate_absolute(other) {
             return Some(locations);
         }
-        if let Some(locations) = self.is_duplicate_absolute(other) {
+        if let Some(locations) = self.is_duplicate_relative(other) {
             return Some(locations);
         }
         if let Some(locations) = self.is_duplicate_between(other) {

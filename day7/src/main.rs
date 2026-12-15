@@ -7,9 +7,11 @@ use std::{
 };
 
 mod coords;
+mod duplicates;
 mod instruction;
 
 use coords::Coords;
+use duplicates::Duplicates;
 use instruction::{Instruction, Location};
 
 const FILENAME: &str = "./input/input.txt";
@@ -219,9 +221,15 @@ fn inline_coords(c1: Option<Coords>, c2: Option<Coords>) -> Option<Coords> {
 
 fn dedup_instructions(instructions: &Vec<Instruction>) -> Vec<Instruction> {
     let mut duplicates = vec![];
+
     for i_idx in 0..instructions.len() {
         for j_idx in (i_idx + 1)..instructions.len() {
             if let Some(dups) = instructions[i_idx].is_duplicate(&instructions[j_idx]) {
+                println!(
+                    "Instruction {:?} is dupe of {:?}",
+                    instructions[i_idx], instructions[j_idx]
+                );
+                println!("Duplicate locations: {:?} | {:?}", dups.0, dups.1);
                 duplicates.push(dups);
             }
         }
