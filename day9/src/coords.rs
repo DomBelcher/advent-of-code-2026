@@ -2,7 +2,7 @@ use std::{fmt::Display, ops::Add};
 
 use crate::direction::Direction;
 
-#[derive(PartialEq, Eq, Hash, Clone)]
+#[derive(PartialEq, Eq, Hash, Clone, Debug)]
 pub struct Coords {
     pub x: i32,
     pub y: i32,

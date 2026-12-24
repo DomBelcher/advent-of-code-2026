@@ -19,13 +19,46 @@ fn main() {
     print!("{:?}", mainboard);
     loop {
         let n_repairs = mainboard.simple_repair();
-        if n_repairs == 0 {
+        if n_repairs == Some(0) || n_repairs == None {
             break;
         }
     }
 
     print!("{:?}", mainboard);
 
+    print!("{:?}", mainboard);
+
+    let mut recursion_depth = 0;
+    let mut damaged_tiles = mainboard.possible_traces.len();
+
+    loop {
+        println!("Looping with recursion_depth {}", recursion_depth);
+        mainboard.advanced_repair(recursion_depth);
+        let n_repairs = mainboard.simple_repair();
+        if mainboard.possible_traces.len() == 0 {
+            break;
+        }
+        println!("{} tiles left to repair", mainboard.possible_traces.len());
+        if mainboard.possible_traces.len() == damaged_tiles {
+            println!("{:?}", mainboard);
+            recursion_depth += 1;
+        } else {
+            damaged_tiles = mainboard.possible_traces.len();
+        }
+
+        if recursion_depth > 2 {
+            println!("{:?}", mainboard.possible_traces);
+            println!("{:?}", mainboard.graph);
+            break;
+        }
+        // print!("{:?}", mainboard);
+        // println!("{:?}", mainboard.possible_traces);
+        // if n_repairs == Some(0) || n_repairs == None {
+        //     break;
+        // }
+    }
+
+    print!("{:?}", mainboard);
     // mainboard.basic_repair();
     // print!("{:?}", mainboard);
 

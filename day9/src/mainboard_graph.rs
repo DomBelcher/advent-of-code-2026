@@ -1,6 +1,8 @@
+use colored::Colorize;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
+use crate::coords;
 use crate::{
     coords::Coords,
     direction::{self, Direction},
@@ -9,21 +11,97 @@ use crate::{
     trace::{self, Trace},
 };
 
+#[derive(Clone)]
 pub struct MainboardGraph {
     pub width: i32,
     pub height: i32,
-    pub graph: HashMap<Coords, Vec<Coords>>,
+    pub graph: HashMap<Coords, HashSet<Coords>>,
     pub tiles: HashMap<Coords, Tile>,
     pub traces: HashMap<Coords, Trace>,
     pub damaged_count: usize,
     pub possible_traces: HashMap<Coords, HashSet<Trace>>,
+    pub highlights: HashSet<Coords>,
 }
 
 impl MainboardGraph {
-    pub fn simple_repair(&mut self) -> usize {
+    pub fn advanced_repair(&mut self, recursion_depth: usize) -> usize {
+        let mut impossible_traces = vec![];
+
+        for (coords, possible_traces) in self.possible_traces.iter() {
+            if possible_traces.len() == 0 {
+                // panic!("No possible traces for coords {}", coords);
+            }
+
+            if possible_traces.len() < 2 {
+                continue;
+            }
+
+            for possible_trace in possible_traces {
+                let mut mainboard_with_trace = self.clone();
+                let potentially_valid = mainboard_with_trace.try_repair(
+                    coords.clone(),
+                    possible_trace.clone(),
+                    recursion_depth,
+                );
+                if !potentially_valid {
+                    impossible_traces.push((coords.clone(), possible_trace.clone()));
+                }
+            }
+        }
+
+        for (coords, trace) in impossible_traces {
+            println!("Eliminated possibility {:?} at {}", trace, coords);
+            self.possible_traces.entry(coords).and_modify(|trace_set| {
+                trace_set.remove(&trace);
+            });
+        }
+
+        return 0;
+    }
+
+    fn try_repair(&mut self, repair_coords: Coords, trace: Trace, recursion_depth: usize) -> bool {
+        // println!("Trying repair of {:?} at {}", trace, repair_coords);
+        let repair_accepted = self.register_trace(&repair_coords, trace.clone());
+        // println!("Repair accepted: {}", repair_accepted);
+
+        if !repair_accepted {
+            return false;
+        }
+        let n_repairs = self.simple_repair();
+        if n_repairs.is_none() {
+            // println!("Repair failed");
+            return false;
+        } else if n_repairs == Some(0) && recursion_depth > 0 {
+            return trace
+                .connections()
+                .iter()
+                .map(|dir| repair_coords.step(dir))
+                .flat_map(|adjacent| {
+                    self.possible_traces
+                        .get(&adjacent)
+                        .map(|s| s.clone())
+                        .unwrap_or(HashSet::new())
+                        .into_iter()
+                        .map(move |potential_trace| (adjacent.clone(), potential_trace))
+                })
+                .all(|(adjacent_coords, potential_trace)| {
+                    let mut mainboard_with_trace = self.clone();
+                    return mainboard_with_trace.try_repair(
+                        adjacent_coords,
+                        potential_trace,
+                        recursion_depth - 1,
+                    );
+                });
+        }
+        // println!("Repair succeeded");
+        // println!("{:?}", self);
+        return true;
+    }
+
+    pub fn simple_repair(&mut self) -> Option<usize> {
         let mut to_register = vec![];
         for (coords, poss_traces) in self.possible_traces.iter() {
-            println!("Position {}: possibilities: {:?}", coords, poss_traces);
+            // println!("Position {}: possibilities: {:?}", coords, poss_traces);
 
             if poss_traces.len() == 1 {
                 to_register.push((
@@ -36,14 +114,26 @@ impl MainboardGraph {
             // can we repair based on connections?
         }
         let n_repairs_made = to_register.len();
+        let mut valid_repairs = true;
         to_register.into_iter().for_each(|(coords, trace)| {
-            self.register_trace(&coords, trace);
+            // println!("registering trace {:?} at {}", trace, coords);
+            valid_repairs = valid_repairs && self.register_trace(&coords, trace);
         });
 
-        return n_repairs_made;
+        return match valid_repairs {
+            true => Some(n_repairs_made),
+            false => None,
+        };
     }
 
-    fn register_trace(&mut self, coords: &Coords, trace: Trace) {
+    pub fn register_trace(&mut self, coords: &Coords, trace: Trace) -> bool {
+        if self.would_create_loop(coords, &trace, false) {
+            self.would_create_loop(coords, &trace, true);
+            self.highlights.insert(coords.clone());
+            // println!("Trace {:?} at coords {} would create loop", trace, coords);
+            return false;
+        }
+
         self.possible_traces.remove(coords);
         self.tiles.insert(coords.clone(), Tile::from(&trace));
         self.traces.insert(coords.clone(), trace.clone());
@@ -54,17 +144,31 @@ impl MainboardGraph {
             .map(|dir| (coords.step(&dir), dir))
             .collect::<Vec<_>>();
 
+        let conns = trace_connections
+            .iter()
+            .map(|(c, _)| c)
+            .collect::<HashSet<_>>();
+
         for (connected_coords, direction) in trace_connections {
             if self.traces.contains_key(&connected_coords) {
                 continue;
             }
 
+            // add connected coords to connections for current position
+            self.graph
+                .entry(coords.clone())
+                .and_modify(|connections: &mut HashSet<Coords>| {
+                    connections.insert(connected_coords.clone());
+                })
+                .or_insert(HashSet::from([connected_coords.clone()]));
+
+            // add current position to connections for connected coords
             self.graph
                 .entry(connected_coords.clone())
-                .and_modify(|next_connections: &mut Vec<Coords>| {
-                    next_connections.push(coords.clone())
+                .and_modify(|next_connections: &mut HashSet<Coords>| {
+                    next_connections.insert(coords.clone());
                 })
-                .or_insert(vec![coords.clone()]);
+                .or_insert(HashSet::from([coords.clone()]));
 
             self.possible_traces
                 .entry(connected_coords.clone())
@@ -75,7 +179,7 @@ impl MainboardGraph {
                             possibilities.remove(impossible_trace);
                         });
                     if possibilities.len() == 0 {
-                        panic!("Registering trace {:?} at coords {} caused error: no possible traces left at coords {}", trace, coords, connected_coords)
+                        // panic!("Registering trace {:?} at coords {} caused error: no possible traces left at coords {}", trace, coords, connected_coords)
                     }
                 })
                 .or_insert(
@@ -97,6 +201,90 @@ impl MainboardGraph {
                         });
                 });
         });
+        return true;
+    }
+
+    fn would_create_loop(&mut self, coords: &Coords, trace: &Trace, with_hightlight: bool) -> bool {
+        if self.possible_traces.len() == 1 && self.possible_traces.contains_key(coords) {
+            // doesn't matter if it would create a loop if this completes the full loop
+            return false;
+        }
+
+        let ends = trace
+            .connections()
+            .iter()
+            .map(|direction| coords.step(direction))
+            .collect::<Vec<_>>();
+
+        if !self.traces.contains_key(&ends[0]) || !self.traces.contains_key(&ends[1]) {
+            // no trace for one of the potential loop ends, cannot be a loop
+            return false;
+        }
+
+        let end_coords = self.follow_trace_path(&ends[0], with_hightlight);
+
+        if end_coords == ends[1] {
+            // println!("Loop for {:?} at {}", trace, coords);
+            // let mut highlight_board = self.clone();
+            // highlight_board.follow_trace_path(&ends[0], true);
+            // println!("{:?}", highlight_board);
+        }
+        return end_coords == ends[1];
+    }
+
+    fn follow_trace_path(&mut self, start_coords: &Coords, with_hightlight: bool) -> Coords {
+        let mut prev_coords = start_coords.clone();
+        let mut current_coords = start_coords.clone();
+        let mut path = vec![];
+
+        loop {
+            path.push(current_coords.clone());
+            if with_hightlight {
+                // println!("{}", current_coords);
+                self.highlights.insert(current_coords.clone());
+            }
+
+            let connected_coords = self
+                .graph
+                .get(&current_coords)
+                .expect("should have connected coords");
+            // if connected_coords.is_none() {
+            //     panic!("Should have connected coords");
+            //     break;
+            // }
+            // let connected_coords = connected_coords.expect("is some");
+            if connected_coords.len() > 2 {
+                // println!(
+                //     "Too many connections on coords {}: {:?}",
+                //     current_coords, connected_coords
+                // );
+                break;
+            } else if connected_coords.len() < 2 {
+                // println!("Fewer than 2 connected coords: {:?}", connected_coords);
+                break;
+            }
+
+            if let Some(next_coords) = connected_coords
+                .iter()
+                .filter(|c| c != &&prev_coords)
+                .filter(|c| self.traces.contains_key(*c))
+                .next()
+            {
+                prev_coords = current_coords;
+                current_coords = next_coords.clone();
+
+                if &current_coords == start_coords {
+                    panic!("formed loop");
+                    break;
+                }
+            } else {
+                // panic!("No new connected_coord to move to");
+                break;
+            }
+        }
+
+        // println!("{:?}", path);
+        return current_coords;
     }
 
     pub fn get_print_cost(&self) -> i64 {
@@ -139,6 +327,7 @@ impl From<&Mainboard> for MainboardGraph {
             damaged_count: board.damaged_count,
             possible_traces,
             traces: HashMap::new(),
+            highlights: HashSet::new(),
         };
 
         let mut to_register = vec![];
@@ -147,7 +336,7 @@ impl From<&Mainboard> for MainboardGraph {
             if let Ok(trace) = Trace::try_from(tile) {
                 to_register.push((tile_coords.clone(), trace));
             } else if tile == &Tile::Damaged {
-                println!("Tile at {} is damaged", tile_coords);
+                // println!("Tile at {} is damaged", tile_coords);
                 let mut possible_tile_traces = Trace::all();
 
                 Direction::ALL.iter().for_each(|direction| {
@@ -176,7 +365,7 @@ impl From<&Mainboard> for MainboardGraph {
                     // else adjacent tile is a damaged trace, does not affect options for this tile
                 });
 
-                println!("Possible traces: {:?}", possible_tile_traces);
+                // println!("Possible traces: {:?}", possible_tile_traces);
 
                 mainboard
                     .possible_traces
@@ -188,7 +377,7 @@ impl From<&Mainboard> for MainboardGraph {
                 let connected_coords = connections
                     .iter()
                     .map(|dir| tile_coords.step(dir))
-                    .collect::<Vec<_>>();
+                    .collect::<HashSet<_>>();
 
                 // connected_coords.iter().for_each(|connected_coord| {
                 //     graph
@@ -199,9 +388,9 @@ impl From<&Mainboard> for MainboardGraph {
                 //         .or_insert(vec![tile_coords.clone()]);
                 // });
 
-                mainboard
-                    .graph
-                    .insert(tile_coords.clone(), connected_coords);
+                // mainboard
+                //     .graph
+                //     .insert(tile_coords.clone(), connected_coords);
             }
         }
 
@@ -220,13 +409,24 @@ impl Debug for MainboardGraph {
 
         for line in 0..self.height {
             for col in 0..self.width {
-                write!(
-                    f,
-                    "{}",
-                    self.tiles
-                        .get(&Coords::new(line, col))
-                        .expect("no gaps in mainboard")
-                )?;
+                let coords = Coords::new(line, col);
+                if self.highlights.contains(&coords) {
+                    let s = format!(
+                        "{}",
+                        self.tiles
+                            .get(&Coords::new(line, col))
+                            .expect("no gaps in mainboard")
+                    );
+                    write!(f, "{}", s.red())?;
+                } else {
+                    write!(
+                        f,
+                        "{}",
+                        self.tiles
+                            .get(&Coords::new(line, col))
+                            .expect("no gaps in mainboard")
+                    )?;
+                }
             }
             writeln!(f, "")?;
         }
