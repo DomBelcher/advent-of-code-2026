@@ -3,6 +3,7 @@ use std::fmt::{Debug, Display};
 const WALL_CHAR: char = '#';
 const EMPTY_CHAR: char = '.';
 
+#[derive(PartialEq, Eq)]
 pub enum Tile {
     Wall,
     Empty,

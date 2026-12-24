@@ -1,9 +1,10 @@
 use crate::tile::Tile;
 
 pub struct Room {
-    room_id: char,
-    recursive_deployment: Vec<Vec<char>>,
-    mundane_deployment: Vec<Vec<Tile>>,
+    pub room_id: char,
+    pub recursive_deployment: Vec<Vec<char>>,
+    pub mundane_deployment: Vec<Vec<Tile>>,
+    pub size: usize,
 }
 
 impl TryFrom<&Vec<&str>> for Room {
@@ -127,6 +128,7 @@ impl TryFrom<&Vec<&str>> for Room {
             room_id,
             recursive_deployment,
             mundane_deployment,
+            size: expected_size,
         });
     }
 }
