@@ -13,6 +13,7 @@ pub struct Mainboard {
     pub damaged_count: usize,
 }
 
+#[allow(unused)]
 impl Mainboard {
     pub fn is_damaged(&self, coords: &(i32, i32)) -> bool {
         return match self.tiles.get(coords) {
@@ -75,8 +76,8 @@ impl Mainboard {
     pub fn basic_repair_step(&mut self) -> usize {
         let mut repairs = vec![];
 
-        for (tile_coords, Tile) in self.tiles.iter() {
-            if Tile != &Tile::Damaged {
+        for (tile_coords, tile) in self.tiles.iter() {
+            if tile != &Tile::Damaged {
                 continue;
             }
             let repaired = self.repair_tile(tile_coords);

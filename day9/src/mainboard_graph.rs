@@ -11,6 +11,8 @@ pub struct MainboardGraph {
     pub graph: HashMap<Coords, HashSet<Coords>>,
     pub tiles: HashMap<Coords, Tile>,
     pub traces: HashMap<Coords, Trace>,
+
+    #[allow(unused)]
     pub damaged_count: usize,
     pub possible_traces: HashMap<Coords, HashSet<Trace>>,
     pub highlights: HashSet<Coords>,
@@ -146,11 +148,6 @@ impl MainboardGraph {
             .map(|dir| (coords.step(&dir), dir))
             .collect::<Vec<_>>();
 
-        let conns = trace_connections
-            .iter()
-            .map(|(c, _)| c)
-            .collect::<HashSet<_>>();
-
         for (connected_coords, direction) in trace_connections {
             if self.traces.contains_key(&connected_coords) {
                 continue;
@@ -277,7 +274,6 @@ impl MainboardGraph {
 
                 if &current_coords == start_coords {
                     panic!("formed loop");
-                    break;
                 }
             } else {
                 // panic!("No new connected_coord to move to");
@@ -372,27 +368,6 @@ impl From<&Mainboard> for MainboardGraph {
                 mainboard
                     .possible_traces
                     .insert(tile_coords.clone(), possible_tile_traces);
-            }
-
-            let trace_connections = tile.connections();
-            if let Some(connections) = trace_connections {
-                let connected_coords = connections
-                    .iter()
-                    .map(|dir| tile_coords.step(dir))
-                    .collect::<HashSet<_>>();
-
-                // connected_coords.iter().for_each(|connected_coord| {
-                //     graph
-                //         .entry(connected_coord.clone())
-                //         .and_modify(|next_connections: &mut Vec<Coords>| {
-                //             next_connections.push(tile_coords.clone())
-                //         })
-                //         .or_insert(vec![tile_coords.clone()]);
-                // });
-
-                // mainboard
-                //     .graph
-                //     .insert(tile_coords.clone(), connected_coords);
             }
         }
 

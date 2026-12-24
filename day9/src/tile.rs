@@ -72,6 +72,7 @@ impl Tile {
         };
     }
 
+    #[allow(unused)]
     pub fn connections(&self) -> Option<Vec<Direction>> {
         return match self {
             Tile::Damaged => Some(vec![]),

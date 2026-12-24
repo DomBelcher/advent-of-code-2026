@@ -1,9 +1,6 @@
 use std::collections::HashSet;
 
-use crate::{
-    direction::{self, Direction},
-    tile::Tile,
-};
+use crate::{direction::Direction, tile::Tile};
 
 #[derive(PartialEq, Eq, Clone, Hash, Debug)]
 pub enum Trace {
@@ -32,6 +29,7 @@ impl Trace {
             .collect::<HashSet<Trace>>();
     }
 
+    #[allow(unused)]
     pub fn connects_to(&self, direction: &Direction) -> bool {
         return match self {
             Trace::Vertical => match direction {
