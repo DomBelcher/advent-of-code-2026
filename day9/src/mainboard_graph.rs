@@ -2,14 +2,7 @@ use colored::Colorize;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
-use crate::coords;
-use crate::{
-    coords::Coords,
-    direction::{self, Direction},
-    mainboard::Mainboard,
-    tile::Tile,
-    trace::{self, Trace},
-};
+use crate::{coords::Coords, direction::Direction, mainboard::Mainboard, tile::Tile, trace::Trace};
 
 #[derive(Clone)]
 pub struct MainboardGraph {
@@ -23,6 +16,15 @@ pub struct MainboardGraph {
     pub highlights: HashSet<Coords>,
 }
 
+/**
+ * there's a bunch of optimisation that could probably be made here
+ * the graph might not be necessary
+ * it might be faster to just traverse the path based on trace directions
+ * it's probably possible to reduce the number of maps & sets on this as well
+ * to save on cost of cloning
+ * it's probably possible to optimise the try_repair code a lot
+ * knowing it can be solved with recursion_depth=0
+ */
 impl MainboardGraph {
     pub fn advanced_repair(&mut self, recursion_depth: usize) -> usize {
         let mut impossible_traces = vec![];

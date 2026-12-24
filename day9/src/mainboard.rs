@@ -51,9 +51,9 @@ impl Mainboard {
             (self.height - 1, self.width - 1),
         ];
         for (idx, corner_coord) in corner_coords.iter().enumerate() {
-            self.tiles.entry(*corner_coord).and_modify(|corner_Tile| {
-                if *corner_Tile == Tile::Damaged {
-                    *corner_Tile = CORNER_TILES[idx].clone();
+            self.tiles.entry(*corner_coord).and_modify(|corner_tile| {
+                if *corner_tile == Tile::Damaged {
+                    *corner_tile = CORNER_TILES[idx].clone();
                 }
             });
         }
@@ -87,22 +87,22 @@ impl Mainboard {
         }
 
         let n_repairs = repairs.len();
-        for (repair_coords, repaired_Tile) in repairs {
-            self.apply_repair(repair_coords, repaired_Tile);
+        for (repair_coords, repaired_tile) in repairs {
+            self.apply_repair(repair_coords, repaired_tile);
         }
         return n_repairs;
     }
 
-    // pub fn build_potential_Tile_map(&self) -> Option<HashMap<(i32, i32), HashSet<Tile>>> {
-    //     let mut possible_Tile_map = HashMap::<(i32, i32), HashSet<Tile>>::new();
+    // pub fn build_potential_tile_map(&self) -> Option<HashMap<(i32, i32), HashSet<Tile>>> {
+    //     let mut possible_tile_map = HashMap::<(i32, i32), HashSet<Tile>>::new();
     //     self.tiles.iter().for_each(|(tile_coords, Tile)| {
     //         if Tile != &Tile::Damaged {
     //             return;
     //         }
-    //         possible_Tile_map.insert(*tile_coords, self.get_potential_repairs_for(tile_coords));
+    //         possible_tile_map.insert(*tile_coords, self.get_potential_repairs_for(tile_coords));
     //     });
 
-    //     let is_impossible = possible_Tile_map
+    //     let is_impossible = possible_tile_map
     //         .iter()
     //         .find(|(coords, possible_repairs)| {
     //             possible_repairs.len() == 0 && self.get_tile(coords) == Some(&Tile::Damaged)
@@ -113,26 +113,26 @@ impl Mainboard {
     //         return None;
     //     }
 
-    //     return Some(possible_Tile_map);
+    //     return Some(possible_tile_map);
     // }
 
     // pub fn repair(&mut self, depth: usize) -> bool {
     //     // println!("Depth: {}", depth);
-    //     let possible_Tile_map = self.build_potential_Tile_map();
-    //     if possible_Tile_map.is_none() {
+    //     let possible_tile_map = self.build_potential_tile_map();
+    //     if possible_tile_map.is_none() {
     //         return false;
     //     }
-    //     let mut possible_Tile_map = possible_Tile_map.expect("is some");
+    //     let mut possible_tile_map = possible_tile_map.expect("is some");
 
-    //     self.apply_unique_possible_repairs(&mut possible_Tile_map);
+    //     self.apply_unique_possible_repairs(&mut possible_tile_map);
 
     //     let mut solution = None;
-    //     let min_possibilities = possible_Tile_map
+    //     let min_possibilities = possible_tile_map
     //         .iter()
     //         .map(|(_, possible_repairs)| possible_repairs.len())
     //         .min();
 
-    //     for (coords, possible_repairs) in possible_Tile_map.iter_mut() {
+    //     for (coords, possible_repairs) in possible_tile_map.iter_mut() {
     //         if Some(possible_repairs.len()) != min_possibilities {
     //             continue;
     //         }
@@ -165,16 +165,16 @@ impl Mainboard {
     //         println!("Solution found: {:?}", solution);
     //     }
 
-    //     self.apply_unique_possible_repairs(&mut possible_Tile_map);
+    //     self.apply_unique_possible_repairs(&mut possible_tile_map);
 
     //     return true;
     // }
 
     // pub fn apply_unique_possible_repairs(
     //     &mut self,
-    //     possible_Tile_map: &mut HashMap<(i32, i32), HashSet<Tile>>,
+    //     possible_tile_map: &mut HashMap<(i32, i32), HashSet<Tile>>,
     // ) {
-    //     possible_Tile_map.retain(|coords, possible_repairs| {
+    //     possible_tile_map.retain(|coords, possible_repairs| {
     //         if possible_repairs.len() == 1 {
     //             self.apply_repair(*coords, possible_repairs.iter().next().unwrap().clone());
     //             return false;
