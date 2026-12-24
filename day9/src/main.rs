@@ -1,22 +1,33 @@
 use std::fs;
 
+mod coords;
+mod direction;
 mod mainboard;
+mod mainboard_graph;
+mod tile;
 mod trace;
 use mainboard::Mainboard;
 
-const FILENAME: &str = "./input/test.txt";
+use crate::mainboard_graph::MainboardGraph;
+
+const FILENAME: &str = "./input/input.txt";
 
 fn main() {
     let mainboard = parse_input(FILENAME);
-    let mut mainboard = mainboard.expect("parsing error");
+    let mut mainboard = MainboardGraph::from(&mainboard.expect("parsing error"));
 
     print!("{:?}", mainboard);
-    mainboard.repair_corners();
+    loop {
+        let n_repairs = mainboard.simple_repair();
+        if n_repairs == 0 {
+            break;
+        }
+    }
 
     print!("{:?}", mainboard);
 
-    mainboard.basic_repair();
-    print!("{:?}", mainboard);
+    // mainboard.basic_repair();
+    // print!("{:?}", mainboard);
 
     // let mut n_repairs = 1;
     // while n_repairs > 0 {

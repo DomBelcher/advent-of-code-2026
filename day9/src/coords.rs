@@ -1,0 +1,55 @@
+use std::{fmt::Display, ops::Add};
+
+use crate::direction::Direction;
+
+#[derive(PartialEq, Eq, Hash, Clone)]
+pub struct Coords {
+    pub x: i32,
+    pub y: i32,
+}
+
+impl Display for Coords {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "({}, {})", self.x, self.y)
+    }
+}
+
+impl Add<&Coords> for &Coords {
+    type Output = Coords;
+
+    fn add(self, rhs: &Coords) -> Self::Output {
+        return Coords {
+            x: self.x + rhs.x,
+            y: self.y + rhs.y,
+        };
+    }
+}
+
+impl Coords {
+    const UP: Coords = Coords { x: -1, y: 0 };
+    const DOWN: Coords = Coords { x: 1, y: 0 };
+    const LEFT: Coords = Coords { x: 0, y: -1 };
+    const RIGHT: Coords = Coords { x: 0, y: 1 };
+
+    pub fn new(x: i32, y: i32) -> Coords {
+        return Coords { x, y };
+    }
+
+    pub fn step(&self, direction: &Direction) -> Coords {
+        let step = match direction {
+            Direction::Up => Coords::UP,
+            Direction::Down => Coords::DOWN,
+            Direction::Left => Coords::LEFT,
+            Direction::Right => Coords::RIGHT,
+        };
+        return self + &step;
+    }
+
+    pub fn distance(&self, other: &Coords) -> i32 {
+        return (self.x - other.x).abs() + (self.y - other.y).abs();
+    }
+
+    pub fn vals(&self) -> (i32, i32) {
+        return (self.x, self.y);
+    }
+}

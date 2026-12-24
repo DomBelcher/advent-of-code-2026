@@ -1,26 +1,28 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Debug;
 
-use crate::trace::Trace;
+use crate::tile::Tile;
 
-const CORNER_TRACES: [Trace; 4] = [
-    Trace::RightDown,
-    Trace::LeftDown,
-    Trace::RightUp,
-    Trace::LeftUp,
-];
+const CORNER_TileS: [Tile; 4] = [Tile::RightDown, Tile::LeftDown, Tile::RightUp, Tile::LeftUp];
 
 #[derive(Clone)]
 pub struct Mainboard {
-    pub traces: HashMap<(i32, i32), Trace>,
+    pub tiles: HashMap<(i32, i32), Tile>,
     pub width: i32,
     pub height: i32,
     pub damaged_count: usize,
 }
 
 impl Mainboard {
-    pub fn get_trace(&self, coords: &(i32, i32)) -> Option<&Trace> {
-        return self.traces.get(coords);
+    pub fn is_damaged(&self, coords: &(i32, i32)) -> bool {
+        return match self.tiles.get(coords) {
+            Some(&Tile::Damaged) => true,
+            _ => false,
+        };
+    }
+
+    pub fn get_tile(&self, coords: &(i32, i32)) -> Option<&Tile> {
+        return self.tiles.get(coords);
     }
 
     pub fn get_print_cost(&self) -> i64 {
@@ -30,12 +32,12 @@ impl Mainboard {
 
         let mut total = 0;
 
-        for (trace_coords, trace) in self.traces.iter() {
-            let trace_cost = trace.tile_cost();
-            if trace_cost.is_none() {
+        for (Tile_coords, Tile) in self.tiles.iter() {
+            let Tile_cost = Tile.tile_cost();
+            if Tile_cost.is_none() {
                 continue;
             }
-            total += trace_cost.expect("is some") as i64 * position_cost(trace_coords);
+            total += Tile_cost.expect("is some") as i64 * position_cost(Tile_coords);
         }
 
         return total;
@@ -49,9 +51,9 @@ impl Mainboard {
             (self.height - 1, self.width - 1),
         ];
         for (idx, corner_coord) in corner_coords.iter().enumerate() {
-            self.traces.entry(*corner_coord).and_modify(|corner_trace| {
-                if *corner_trace == Trace::Damaged {
-                    *corner_trace = CORNER_TRACES[idx].clone();
+            self.tiles.entry(*corner_coord).and_modify(|corner_Tile| {
+                if *corner_Tile == Tile::Damaged {
+                    *corner_Tile = CORNER_TileS[idx].clone();
                 }
             });
         }
@@ -73,37 +75,37 @@ impl Mainboard {
     pub fn basic_repair_step(&mut self) -> usize {
         let mut repairs = vec![];
 
-        for (trace_coords, trace) in self.traces.iter() {
-            if trace != &Trace::Damaged {
+        for (Tile_coords, Tile) in self.tiles.iter() {
+            if Tile != &Tile::Damaged {
                 continue;
             }
-            let repaired = self.repair_trace(trace_coords);
+            let repaired = self.repair_Tile(Tile_coords);
             if repaired.is_some() {
-                repairs.push((*trace_coords, repaired.expect("valid repair").clone()));
-                // *trace = ;
+                repairs.push((*Tile_coords, repaired.expect("valid repair").clone()));
+                // *Tile = ;
             }
         }
 
         let n_repairs = repairs.len();
-        for (repair_coords, repaired_trace) in repairs {
-            self.apply_repair(repair_coords, repaired_trace);
+        for (repair_coords, repaired_Tile) in repairs {
+            self.apply_repair(repair_coords, repaired_Tile);
         }
         return n_repairs;
     }
 
-    // pub fn build_potential_trace_map(&self) -> Option<HashMap<(i32, i32), HashSet<Trace>>> {
-    //     let mut possible_trace_map = HashMap::<(i32, i32), HashSet<Trace>>::new();
-    //     self.traces.iter().for_each(|(trace_coords, trace)| {
-    //         if trace != &Trace::Damaged {
+    // pub fn build_potential_Tile_map(&self) -> Option<HashMap<(i32, i32), HashSet<Tile>>> {
+    //     let mut possible_Tile_map = HashMap::<(i32, i32), HashSet<Tile>>::new();
+    //     self.tiles.iter().for_each(|(Tile_coords, Tile)| {
+    //         if Tile != &Tile::Damaged {
     //             return;
     //         }
-    //         possible_trace_map.insert(*trace_coords, self.get_potential_repairs_for(trace_coords));
+    //         possible_Tile_map.insert(*Tile_coords, self.get_potential_repairs_for(Tile_coords));
     //     });
 
-    //     let is_impossible = possible_trace_map
+    //     let is_impossible = possible_Tile_map
     //         .iter()
     //         .find(|(coords, possible_repairs)| {
-    //             possible_repairs.len() == 0 && self.get_trace(coords) == Some(&Trace::Damaged)
+    //             possible_repairs.len() == 0 && self.get_tile(coords) == Some(&Tile::Damaged)
     //         });
     //     // .is_some();
     //     if is_impossible.is_some() {
@@ -111,31 +113,31 @@ impl Mainboard {
     //         return None;
     //     }
 
-    //     return Some(possible_trace_map);
+    //     return Some(possible_Tile_map);
     // }
 
     // pub fn repair(&mut self, depth: usize) -> bool {
     //     // println!("Depth: {}", depth);
-    //     let possible_trace_map = self.build_potential_trace_map();
-    //     if possible_trace_map.is_none() {
+    //     let possible_Tile_map = self.build_potential_Tile_map();
+    //     if possible_Tile_map.is_none() {
     //         return false;
     //     }
-    //     let mut possible_trace_map = possible_trace_map.expect("is some");
+    //     let mut possible_Tile_map = possible_Tile_map.expect("is some");
 
-    //     self.apply_unique_possible_repairs(&mut possible_trace_map);
+    //     self.apply_unique_possible_repairs(&mut possible_Tile_map);
 
     //     let mut solution = None;
-    //     let min_possibilities = possible_trace_map
+    //     let min_possibilities = possible_Tile_map
     //         .iter()
     //         .map(|(_, possible_repairs)| possible_repairs.len())
     //         .min();
 
-    //     for (coords, possible_repairs) in possible_trace_map.iter_mut() {
+    //     for (coords, possible_repairs) in possible_Tile_map.iter_mut() {
     //         if Some(possible_repairs.len()) != min_possibilities {
     //             continue;
     //         }
 
-    //         possible_repairs.retain(|possible_repair: &Trace| {
+    //         possible_repairs.retain(|possible_repair: &Tile| {
     //             if solution.is_some() {
     //                 return false;
     //             }
@@ -163,16 +165,16 @@ impl Mainboard {
     //         println!("Solution found: {:?}", solution);
     //     }
 
-    //     self.apply_unique_possible_repairs(&mut possible_trace_map);
+    //     self.apply_unique_possible_repairs(&mut possible_Tile_map);
 
     //     return true;
     // }
 
     // pub fn apply_unique_possible_repairs(
     //     &mut self,
-    //     possible_trace_map: &mut HashMap<(i32, i32), HashSet<Trace>>,
+    //     possible_Tile_map: &mut HashMap<(i32, i32), HashSet<Tile>>,
     // ) {
-    //     possible_trace_map.retain(|coords, possible_repairs| {
+    //     possible_Tile_map.retain(|coords, possible_repairs| {
     //         if possible_repairs.len() == 1 {
     //             self.apply_repair(*coords, possible_repairs.iter().next().unwrap().clone());
     //             return false;
@@ -181,45 +183,45 @@ impl Mainboard {
     //     });
     // }
 
-    pub fn apply_repair(&mut self, repair_coords: (i32, i32), repaired_trace: Trace) {
-        if self.get_trace(&repair_coords) != Some(&Trace::Damaged) {
+    pub fn apply_repair(&mut self, repair_coords: (i32, i32), repaired_Tile: Tile) {
+        if self.get_tile(&repair_coords) != Some(&Tile::Damaged) {
             return;
         }
         self.damaged_count -= 1;
-        self.traces.insert(repair_coords, repaired_trace);
+        self.tiles.insert(repair_coords, repaired_Tile);
     }
 
-    pub fn repair_trace(&self, trace_coords: &(i32, i32)) -> Option<Trace> {
-        if self.get_trace(trace_coords) != Some(&Trace::Damaged) {
+    pub fn repair_Tile(&self, Tile_coords: &(i32, i32)) -> Option<Tile> {
+        if self.get_tile(Tile_coords) != Some(&Tile::Damaged) {
             return None;
         }
-        if self.is_repairable_with_ld(trace_coords) {
-            return Some(Trace::LeftDown);
+        if self.is_repairable_with_ld(Tile_coords) {
+            return Some(Tile::LeftDown);
         }
-        if self.is_repairable_with_rd(trace_coords) {
-            return Some(Trace::RightDown);
+        if self.is_repairable_with_rd(Tile_coords) {
+            return Some(Tile::RightDown);
         }
-        if self.is_repairable_with_lu(trace_coords) {
-            return Some(Trace::LeftUp);
+        if self.is_repairable_with_lu(Tile_coords) {
+            return Some(Tile::LeftUp);
         }
-        if self.is_repairable_with_ru(trace_coords) {
-            return Some(Trace::RightUp);
+        if self.is_repairable_with_ru(Tile_coords) {
+            return Some(Tile::RightUp);
         }
-        if self.is_repairable_with_vert(trace_coords) {
-            return Some(Trace::Vertical);
+        if self.is_repairable_with_vert(Tile_coords) {
+            return Some(Tile::Vertical);
         }
-        if self.is_repairable_with_horiz(trace_coords) {
-            return Some(Trace::Horizontal);
+        if self.is_repairable_with_horiz(Tile_coords) {
+            return Some(Tile::Horizontal);
         }
 
         return None;
     }
 
-    fn is_repairable_with_ru(&self, trace_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_trace(&right_from(trace_coords));
-        let left_tile = self.get_trace(&left_from(trace_coords));
-        let up_tile = self.get_trace(&&up_from(trace_coords));
-        let down_tile = self.get_trace(&down_from(trace_coords));
+    fn is_repairable_with_ru(&self, Tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(Tile_coords));
+        let left_tile = self.get_tile(&left_from(Tile_coords));
+        let up_tile = self.get_tile(&&up_from(Tile_coords));
+        let down_tile = self.get_tile(&down_from(Tile_coords));
 
         if left_tile_connects(left_tile) || down_tile_connects(down_tile) {
             return false;
@@ -232,11 +234,11 @@ impl Mainboard {
         return true;
     }
 
-    fn is_repairable_with_rd(&self, trace_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_trace(&right_from(trace_coords));
-        let left_tile = self.get_trace(&left_from(trace_coords));
-        let up_tile = self.get_trace(&&up_from(trace_coords));
-        let down_tile = self.get_trace(&down_from(trace_coords));
+    fn is_repairable_with_rd(&self, Tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(Tile_coords));
+        let left_tile = self.get_tile(&left_from(Tile_coords));
+        let up_tile = self.get_tile(&&up_from(Tile_coords));
+        let down_tile = self.get_tile(&down_from(Tile_coords));
 
         if left_tile_connects(left_tile) || up_tile_connects(up_tile) {
             return false;
@@ -249,11 +251,11 @@ impl Mainboard {
         return true;
     }
 
-    fn is_repairable_with_lu(&self, trace_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_trace(&right_from(trace_coords));
-        let left_tile = self.get_trace(&left_from(trace_coords));
-        let up_tile = self.get_trace(&&up_from(trace_coords));
-        let down_tile = self.get_trace(&down_from(trace_coords));
+    fn is_repairable_with_lu(&self, Tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(Tile_coords));
+        let left_tile = self.get_tile(&left_from(Tile_coords));
+        let up_tile = self.get_tile(&&up_from(Tile_coords));
+        let down_tile = self.get_tile(&down_from(Tile_coords));
 
         if right_tile_connects(right_tile) || down_tile_connects(down_tile) {
             return false;
@@ -266,11 +268,11 @@ impl Mainboard {
         return true;
     }
 
-    fn is_repairable_with_ld(&self, trace_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_trace(&right_from(trace_coords));
-        let left_tile = self.get_trace(&left_from(trace_coords));
-        let up_tile = self.get_trace(&up_from(trace_coords));
-        let down_tile = self.get_trace(&down_from(trace_coords));
+    fn is_repairable_with_ld(&self, Tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(Tile_coords));
+        let left_tile = self.get_tile(&left_from(Tile_coords));
+        let up_tile = self.get_tile(&up_from(Tile_coords));
+        let down_tile = self.get_tile(&down_from(Tile_coords));
 
         if right_tile_connects(right_tile) || up_tile_connects(up_tile) {
             return false;
@@ -282,11 +284,11 @@ impl Mainboard {
         return true;
     }
 
-    fn is_repairable_with_vert(&self, trace_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_trace(&right_from(trace_coords));
-        let left_tile = self.get_trace(&left_from(trace_coords));
-        let up_tile = self.get_trace(&&up_from(trace_coords));
-        let down_tile = self.get_trace(&down_from(trace_coords));
+    fn is_repairable_with_vert(&self, Tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(Tile_coords));
+        let left_tile = self.get_tile(&left_from(Tile_coords));
+        let up_tile = self.get_tile(&&up_from(Tile_coords));
+        let down_tile = self.get_tile(&down_from(Tile_coords));
 
         if right_tile_connects(right_tile) || left_tile_connects(left_tile) {
             return false;
@@ -300,11 +302,11 @@ impl Mainboard {
         return true;
     }
 
-    fn is_repairable_with_horiz(&self, trace_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_trace(&right_from(trace_coords));
-        let left_tile = self.get_trace(&left_from(trace_coords));
-        let up_tile = self.get_trace(&&up_from(trace_coords));
-        let down_tile = self.get_trace(&down_from(trace_coords));
+    fn is_repairable_with_horiz(&self, Tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(Tile_coords));
+        let left_tile = self.get_tile(&left_from(Tile_coords));
+        let up_tile = self.get_tile(&&up_from(Tile_coords));
+        let down_tile = self.get_tile(&down_from(Tile_coords));
 
         // can be repaired with horizontal
         // if left or right is
@@ -327,26 +329,26 @@ impl Mainboard {
 
     // fn is_only_repairable_with_
 
-    pub fn get_potential_repairs_for(&self, trace_coords: &(i32, i32)) -> HashSet<Trace> {
+    pub fn get_potential_repairs_for(&self, Tile_coords: &(i32, i32)) -> HashSet<Tile> {
         let mut potential_repairs = HashSet::new();
 
-        if self.is_repairable_with_horiz(trace_coords) {
-            potential_repairs.insert(Trace::Horizontal);
+        if self.is_repairable_with_horiz(Tile_coords) {
+            potential_repairs.insert(Tile::Horizontal);
         }
-        if self.is_repairable_with_vert(trace_coords) {
-            potential_repairs.insert(Trace::Vertical);
+        if self.is_repairable_with_vert(Tile_coords) {
+            potential_repairs.insert(Tile::Vertical);
         }
-        if self.is_repairable_with_rd(trace_coords) {
-            potential_repairs.insert(Trace::RightDown);
+        if self.is_repairable_with_rd(Tile_coords) {
+            potential_repairs.insert(Tile::RightDown);
         }
-        if self.is_repairable_with_ld(trace_coords) {
-            potential_repairs.insert(Trace::LeftDown);
+        if self.is_repairable_with_ld(Tile_coords) {
+            potential_repairs.insert(Tile::LeftDown);
         }
-        if self.is_repairable_with_ru(trace_coords) {
-            potential_repairs.insert(Trace::RightUp);
+        if self.is_repairable_with_ru(Tile_coords) {
+            potential_repairs.insert(Tile::RightUp);
         }
-        if self.is_repairable_with_lu(trace_coords) {
-            potential_repairs.insert(Trace::LeftUp);
+        if self.is_repairable_with_lu(Tile_coords) {
+            potential_repairs.insert(Tile::LeftUp);
         }
 
         return potential_repairs;
@@ -358,7 +360,7 @@ impl TryFrom<Vec<&str>> for Mainboard {
 
     fn try_from(input: Vec<&str>) -> Result<Self, Self::Error> {
         // unimplemented!()
-        let mut traces = HashMap::new();
+        let mut tiles = HashMap::new();
         let height = input.len();
         if height == 0 {
             return Err(());
@@ -371,16 +373,16 @@ impl TryFrom<Vec<&str>> for Mainboard {
         let mut damaged_count = 0;
         for (row_idx, row) in input.iter().enumerate() {
             for (col_idx, c) in row.chars().enumerate() {
-                let trace = Trace::try_from(c)?;
-                if trace == Trace::Damaged {
+                let tile = Tile::try_from(c)?;
+                if tile == Tile::Damaged {
                     damaged_count += 1;
                 }
-                traces.insert((row_idx as i32, col_idx as i32), trace);
+                tiles.insert((row_idx as i32, col_idx as i32), tile);
             }
         }
 
         return Ok(Mainboard {
-            traces,
+            tiles,
             width: width as i32,
             height: height as i32,
             damaged_count,
@@ -398,7 +400,7 @@ impl Debug for Mainboard {
                 write!(
                     f,
                     "{}",
-                    self.traces.get(&(line, col)).expect("no gaps in mainboard")
+                    self.tiles.get(&(line, col)).expect("no gaps in mainboard")
                 )?;
             }
             writeln!(f, "")?;
@@ -424,78 +426,78 @@ fn right_from(coords: &(i32, i32)) -> (i32, i32) {
     return (coords.0, coords.1 + 1);
 }
 
-fn left_tile_connects(left_tile: Option<&Trace>) -> bool {
+fn left_tile_connects(left_tile: Option<&Tile>) -> bool {
     return match left_tile {
-        Some(&Trace::RightDown) => true,
-        Some(&Trace::RightUp) => true,
-        Some(&Trace::Horizontal) => true,
+        Some(&Tile::RightDown) => true,
+        Some(&Tile::RightUp) => true,
+        Some(&Tile::Horizontal) => true,
         _ => false,
     };
 }
 
-fn right_tile_connects(right_tile: Option<&Trace>) -> bool {
+fn right_tile_connects(right_tile: Option<&Tile>) -> bool {
     return match right_tile {
-        Some(&Trace::LeftDown) => true,
-        Some(&Trace::LeftUp) => true,
-        Some(&Trace::Horizontal) => true,
+        Some(&Tile::LeftDown) => true,
+        Some(&Tile::LeftUp) => true,
+        Some(&Tile::Horizontal) => true,
         _ => false,
     };
 }
 
-fn up_tile_connects(up_tile: Option<&Trace>) -> bool {
+fn up_tile_connects(up_tile: Option<&Tile>) -> bool {
     return match up_tile {
-        Some(&Trace::LeftDown) => true,
-        Some(&Trace::RightDown) => true,
-        Some(&Trace::Vertical) => true,
+        Some(&Tile::LeftDown) => true,
+        Some(&Tile::RightDown) => true,
+        Some(&Tile::Vertical) => true,
         _ => false,
     };
 }
 
-fn down_tile_connects(down_tile: Option<&Trace>) -> bool {
+fn down_tile_connects(down_tile: Option<&Tile>) -> bool {
     return match down_tile {
-        Some(&Trace::LeftUp) => true,
-        Some(&Trace::RightUp) => true,
-        Some(&Trace::Vertical) => true,
+        Some(&Tile::LeftUp) => true,
+        Some(&Tile::RightUp) => true,
+        Some(&Tile::Vertical) => true,
         _ => false,
     };
 }
 
-fn can_connect_to_left_tile(left_tile: Option<&Trace>) -> bool {
+fn can_connect_to_left_tile(left_tile: Option<&Tile>) -> bool {
     return match left_tile {
-        Some(&Trace::RightDown) => true,
-        Some(&Trace::RightUp) => true,
-        Some(&Trace::Horizontal) => true,
-        Some(&Trace::Damaged) => true,
+        Some(&Tile::RightDown) => true,
+        Some(&Tile::RightUp) => true,
+        Some(&Tile::Horizontal) => true,
+        Some(&Tile::Damaged) => true,
         _ => false,
     };
 }
 
-fn can_connect_to_right_tile(right_tile: Option<&Trace>) -> bool {
+fn can_connect_to_right_tile(right_tile: Option<&Tile>) -> bool {
     return match right_tile {
-        Some(&Trace::LeftDown) => true,
-        Some(&Trace::LeftUp) => true,
-        Some(&Trace::Horizontal) => true,
-        Some(&Trace::Damaged) => true,
+        Some(&Tile::LeftDown) => true,
+        Some(&Tile::LeftUp) => true,
+        Some(&Tile::Horizontal) => true,
+        Some(&Tile::Damaged) => true,
         _ => false,
     };
 }
 
-fn can_connect_to_up_tile(up_tile: Option<&Trace>) -> bool {
+fn can_connect_to_up_tile(up_tile: Option<&Tile>) -> bool {
     return match up_tile {
-        Some(&Trace::LeftDown) => true,
-        Some(&Trace::RightDown) => true,
-        Some(&Trace::Vertical) => true,
-        Some(&Trace::Damaged) => true,
+        Some(&Tile::LeftDown) => true,
+        Some(&Tile::RightDown) => true,
+        Some(&Tile::Vertical) => true,
+        Some(&Tile::Damaged) => true,
         _ => false,
     };
 }
 
-fn can_connect_to_down_tile(down_tile: Option<&Trace>) -> bool {
+fn can_connect_to_down_tile(down_tile: Option<&Tile>) -> bool {
     return match down_tile {
-        Some(&Trace::LeftUp) => true,
-        Some(&Trace::RightUp) => true,
-        Some(&Trace::Vertical) => true,
-        Some(&Trace::Damaged) => true,
+        Some(&Tile::LeftUp) => true,
+        Some(&Tile::RightUp) => true,
+        Some(&Tile::Vertical) => true,
+        Some(&Tile::Damaged) => true,
         _ => false,
     };
 }
