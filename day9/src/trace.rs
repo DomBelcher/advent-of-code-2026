@@ -108,8 +108,8 @@ impl Trace {
             Trace::Horizontal => vec![Direction::Left, Direction::Right],
             Trace::RightDown => vec![Direction::Right, Direction::Down],
             Trace::LeftDown => vec![Direction::Left, Direction::Down],
-            Trace::RightUp => vec![Direction::Up, Direction::Right],
-            Trace::LeftUp => vec![Direction::Down, Direction::Left],
+            Trace::RightUp => vec![Direction::Right, Direction::Up],
+            Trace::LeftUp => vec![Direction::Left, Direction::Up],
         };
     }
 

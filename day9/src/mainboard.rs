@@ -3,7 +3,7 @@ use std::fmt::Debug;
 
 use crate::tile::Tile;
 
-const CORNER_TileS: [Tile; 4] = [Tile::RightDown, Tile::LeftDown, Tile::RightUp, Tile::LeftUp];
+const CORNER_TILES: [Tile; 4] = [Tile::RightDown, Tile::LeftDown, Tile::RightUp, Tile::LeftUp];
 
 #[derive(Clone)]
 pub struct Mainboard {
@@ -32,12 +32,12 @@ impl Mainboard {
 
         let mut total = 0;
 
-        for (Tile_coords, Tile) in self.tiles.iter() {
-            let Tile_cost = Tile.tile_cost();
-            if Tile_cost.is_none() {
+        for (tile_coords, tile) in self.tiles.iter() {
+            let tile_cost = tile.tile_cost();
+            if tile_cost.is_none() {
                 continue;
             }
-            total += Tile_cost.expect("is some") as i64 * position_cost(Tile_coords);
+            total += tile_cost.expect("is some") as i64 * position_cost(tile_coords);
         }
 
         return total;
@@ -53,7 +53,7 @@ impl Mainboard {
         for (idx, corner_coord) in corner_coords.iter().enumerate() {
             self.tiles.entry(*corner_coord).and_modify(|corner_Tile| {
                 if *corner_Tile == Tile::Damaged {
-                    *corner_Tile = CORNER_TileS[idx].clone();
+                    *corner_Tile = CORNER_TILES[idx].clone();
                 }
             });
         }
@@ -75,13 +75,13 @@ impl Mainboard {
     pub fn basic_repair_step(&mut self) -> usize {
         let mut repairs = vec![];
 
-        for (Tile_coords, Tile) in self.tiles.iter() {
+        for (tile_coords, Tile) in self.tiles.iter() {
             if Tile != &Tile::Damaged {
                 continue;
             }
-            let repaired = self.repair_Tile(Tile_coords);
+            let repaired = self.repair_tile(tile_coords);
             if repaired.is_some() {
-                repairs.push((*Tile_coords, repaired.expect("valid repair").clone()));
+                repairs.push((*tile_coords, repaired.expect("valid repair").clone()));
                 // *Tile = ;
             }
         }
@@ -95,11 +95,11 @@ impl Mainboard {
 
     // pub fn build_potential_Tile_map(&self) -> Option<HashMap<(i32, i32), HashSet<Tile>>> {
     //     let mut possible_Tile_map = HashMap::<(i32, i32), HashSet<Tile>>::new();
-    //     self.tiles.iter().for_each(|(Tile_coords, Tile)| {
+    //     self.tiles.iter().for_each(|(tile_coords, Tile)| {
     //         if Tile != &Tile::Damaged {
     //             return;
     //         }
-    //         possible_Tile_map.insert(*Tile_coords, self.get_potential_repairs_for(Tile_coords));
+    //         possible_Tile_map.insert(*tile_coords, self.get_potential_repairs_for(tile_coords));
     //     });
 
     //     let is_impossible = possible_Tile_map
@@ -183,45 +183,45 @@ impl Mainboard {
     //     });
     // }
 
-    pub fn apply_repair(&mut self, repair_coords: (i32, i32), repaired_Tile: Tile) {
+    pub fn apply_repair(&mut self, repair_coords: (i32, i32), repaired_tile: Tile) {
         if self.get_tile(&repair_coords) != Some(&Tile::Damaged) {
             return;
         }
         self.damaged_count -= 1;
-        self.tiles.insert(repair_coords, repaired_Tile);
+        self.tiles.insert(repair_coords, repaired_tile);
     }
 
-    pub fn repair_Tile(&self, Tile_coords: &(i32, i32)) -> Option<Tile> {
-        if self.get_tile(Tile_coords) != Some(&Tile::Damaged) {
+    pub fn repair_tile(&self, tile_coords: &(i32, i32)) -> Option<Tile> {
+        if self.get_tile(tile_coords) != Some(&Tile::Damaged) {
             return None;
         }
-        if self.is_repairable_with_ld(Tile_coords) {
+        if self.is_repairable_with_ld(tile_coords) {
             return Some(Tile::LeftDown);
         }
-        if self.is_repairable_with_rd(Tile_coords) {
+        if self.is_repairable_with_rd(tile_coords) {
             return Some(Tile::RightDown);
         }
-        if self.is_repairable_with_lu(Tile_coords) {
+        if self.is_repairable_with_lu(tile_coords) {
             return Some(Tile::LeftUp);
         }
-        if self.is_repairable_with_ru(Tile_coords) {
+        if self.is_repairable_with_ru(tile_coords) {
             return Some(Tile::RightUp);
         }
-        if self.is_repairable_with_vert(Tile_coords) {
+        if self.is_repairable_with_vert(tile_coords) {
             return Some(Tile::Vertical);
         }
-        if self.is_repairable_with_horiz(Tile_coords) {
+        if self.is_repairable_with_horiz(tile_coords) {
             return Some(Tile::Horizontal);
         }
 
         return None;
     }
 
-    fn is_repairable_with_ru(&self, Tile_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_tile(&right_from(Tile_coords));
-        let left_tile = self.get_tile(&left_from(Tile_coords));
-        let up_tile = self.get_tile(&&up_from(Tile_coords));
-        let down_tile = self.get_tile(&down_from(Tile_coords));
+    fn is_repairable_with_ru(&self, tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(tile_coords));
+        let left_tile = self.get_tile(&left_from(tile_coords));
+        let up_tile = self.get_tile(&&up_from(tile_coords));
+        let down_tile = self.get_tile(&down_from(tile_coords));
 
         if left_tile_connects(left_tile) || down_tile_connects(down_tile) {
             return false;
@@ -234,11 +234,11 @@ impl Mainboard {
         return true;
     }
 
-    fn is_repairable_with_rd(&self, Tile_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_tile(&right_from(Tile_coords));
-        let left_tile = self.get_tile(&left_from(Tile_coords));
-        let up_tile = self.get_tile(&&up_from(Tile_coords));
-        let down_tile = self.get_tile(&down_from(Tile_coords));
+    fn is_repairable_with_rd(&self, tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(tile_coords));
+        let left_tile = self.get_tile(&left_from(tile_coords));
+        let up_tile = self.get_tile(&&up_from(tile_coords));
+        let down_tile = self.get_tile(&down_from(tile_coords));
 
         if left_tile_connects(left_tile) || up_tile_connects(up_tile) {
             return false;
@@ -251,11 +251,11 @@ impl Mainboard {
         return true;
     }
 
-    fn is_repairable_with_lu(&self, Tile_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_tile(&right_from(Tile_coords));
-        let left_tile = self.get_tile(&left_from(Tile_coords));
-        let up_tile = self.get_tile(&&up_from(Tile_coords));
-        let down_tile = self.get_tile(&down_from(Tile_coords));
+    fn is_repairable_with_lu(&self, tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(tile_coords));
+        let left_tile = self.get_tile(&left_from(tile_coords));
+        let up_tile = self.get_tile(&&up_from(tile_coords));
+        let down_tile = self.get_tile(&down_from(tile_coords));
 
         if right_tile_connects(right_tile) || down_tile_connects(down_tile) {
             return false;
@@ -268,11 +268,11 @@ impl Mainboard {
         return true;
     }
 
-    fn is_repairable_with_ld(&self, Tile_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_tile(&right_from(Tile_coords));
-        let left_tile = self.get_tile(&left_from(Tile_coords));
-        let up_tile = self.get_tile(&up_from(Tile_coords));
-        let down_tile = self.get_tile(&down_from(Tile_coords));
+    fn is_repairable_with_ld(&self, tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(tile_coords));
+        let left_tile = self.get_tile(&left_from(tile_coords));
+        let up_tile = self.get_tile(&up_from(tile_coords));
+        let down_tile = self.get_tile(&down_from(tile_coords));
 
         if right_tile_connects(right_tile) || up_tile_connects(up_tile) {
             return false;
@@ -284,11 +284,11 @@ impl Mainboard {
         return true;
     }
 
-    fn is_repairable_with_vert(&self, Tile_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_tile(&right_from(Tile_coords));
-        let left_tile = self.get_tile(&left_from(Tile_coords));
-        let up_tile = self.get_tile(&&up_from(Tile_coords));
-        let down_tile = self.get_tile(&down_from(Tile_coords));
+    fn is_repairable_with_vert(&self, tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(tile_coords));
+        let left_tile = self.get_tile(&left_from(tile_coords));
+        let up_tile = self.get_tile(&&up_from(tile_coords));
+        let down_tile = self.get_tile(&down_from(tile_coords));
 
         if right_tile_connects(right_tile) || left_tile_connects(left_tile) {
             return false;
@@ -302,11 +302,11 @@ impl Mainboard {
         return true;
     }
 
-    fn is_repairable_with_horiz(&self, Tile_coords: &(i32, i32)) -> bool {
-        let right_tile = self.get_tile(&right_from(Tile_coords));
-        let left_tile = self.get_tile(&left_from(Tile_coords));
-        let up_tile = self.get_tile(&&up_from(Tile_coords));
-        let down_tile = self.get_tile(&down_from(Tile_coords));
+    fn is_repairable_with_horiz(&self, tile_coords: &(i32, i32)) -> bool {
+        let right_tile = self.get_tile(&right_from(tile_coords));
+        let left_tile = self.get_tile(&left_from(tile_coords));
+        let up_tile = self.get_tile(&&up_from(tile_coords));
+        let down_tile = self.get_tile(&down_from(tile_coords));
 
         // can be repaired with horizontal
         // if left or right is
@@ -329,25 +329,25 @@ impl Mainboard {
 
     // fn is_only_repairable_with_
 
-    pub fn get_potential_repairs_for(&self, Tile_coords: &(i32, i32)) -> HashSet<Tile> {
+    pub fn get_potential_repairs_for(&self, tile_coords: &(i32, i32)) -> HashSet<Tile> {
         let mut potential_repairs = HashSet::new();
 
-        if self.is_repairable_with_horiz(Tile_coords) {
+        if self.is_repairable_with_horiz(tile_coords) {
             potential_repairs.insert(Tile::Horizontal);
         }
-        if self.is_repairable_with_vert(Tile_coords) {
+        if self.is_repairable_with_vert(tile_coords) {
             potential_repairs.insert(Tile::Vertical);
         }
-        if self.is_repairable_with_rd(Tile_coords) {
+        if self.is_repairable_with_rd(tile_coords) {
             potential_repairs.insert(Tile::RightDown);
         }
-        if self.is_repairable_with_ld(Tile_coords) {
+        if self.is_repairable_with_ld(tile_coords) {
             potential_repairs.insert(Tile::LeftDown);
         }
-        if self.is_repairable_with_ru(Tile_coords) {
+        if self.is_repairable_with_ru(tile_coords) {
             potential_repairs.insert(Tile::RightUp);
         }
-        if self.is_repairable_with_lu(Tile_coords) {
+        if self.is_repairable_with_lu(tile_coords) {
             potential_repairs.insert(Tile::LeftUp);
         }
 

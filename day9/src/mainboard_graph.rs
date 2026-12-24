@@ -30,7 +30,10 @@ impl MainboardGraph {
                     coords.clone(),
                     poss_traces.into_iter().next().expect("Length is 1").clone(),
                 ));
+                continue;
             }
+
+            // can we repair based on connections?
         }
         let n_repairs_made = to_register.len();
         to_register.into_iter().for_each(|(coords, trace)| {
@@ -71,6 +74,9 @@ impl MainboardGraph {
                         .for_each(|impossible_trace| {
                             possibilities.remove(impossible_trace);
                         });
+                    if possibilities.len() == 0 {
+                        panic!("Registering trace {:?} at coords {} caused error: no possible traces left at coords {}", trace, coords, connected_coords)
+                    }
                 })
                 .or_insert(
                     Trace::possible_traces_for(&direction)
