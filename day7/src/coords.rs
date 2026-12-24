@@ -1,6 +1,6 @@
 use std::ops::{Add, Div, Neg, Sub};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Coords {
     pub x: i32,
     pub y: i32,

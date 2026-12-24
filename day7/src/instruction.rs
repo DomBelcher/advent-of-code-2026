@@ -1,12 +1,10 @@
-use std::{
-    cmp::Ordering,
-    ops::{Add, Div, Neg},
-    vec,
-};
+use std::{cmp::Ordering, vec};
 
 use crate::coords::Coords;
+use crate::instruction;
+use crate::location::{self, Location};
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Instruction {
     Absolute(Location, Coords),
     Relative(Location, Coords, Location),
@@ -23,33 +21,55 @@ impl Instruction {
         return Instruction::Relative(loc_b, -coords, loc_a);
     }
 
-    fn new_between(loc_a: Location, loc_b: Location, loc_c: Location) -> Self {
-        if loc_a.0.cmp(&loc_c.0) == Ordering::Greater {
-            return Instruction::Between(loc_a, loc_b, loc_c);
+    fn new_between(centre_loc: Location, loc_a: Location, loc_b: Location) -> Self {
+        if loc_a.0.cmp(&loc_b.0) == Ordering::Greater {
+            return Instruction::Between(centre_loc, loc_a, loc_b);
         }
-        return Instruction::Between(loc_c, loc_b, loc_a);
+        return Instruction::Between(centre_loc, loc_b, loc_a);
     }
 
     pub fn replace_location(&mut self, to_replace: &Location, replacement: &Location) {
         if let Instruction::Relative(loc_a, _, loc_b) = self {
             if loc_a == to_replace {
-                loc_a.replace_from(replacement);
+                *loc_a = replacement.clone();
             }
             if loc_b == to_replace {
-                loc_b.replace_from(replacement);
+                *loc_b = replacement.clone();
             }
+            return;
         }
 
-        if let Instruction::Between(loc_a, loc_b, loc_c) = self {
+        if let Instruction::Between(centre_loc, loc_a, loc_b) = self {
+            if centre_loc == to_replace {
+                *centre_loc = replacement.clone();
+            }
             if loc_a == to_replace {
-                loc_a.replace_from(replacement);
+                *loc_a = replacement.clone();
             }
             if loc_b == to_replace {
-                loc_b.replace_from(replacement);
+                *loc_b = replacement.clone();
             }
-            if loc_c == to_replace {
-                loc_c.replace_from(replacement);
+            return;
+        }
+
+        if let Instruction::Absolute(loc, _) = self {
+            if loc == to_replace {
+                *loc = replacement.clone();
             }
+            return;
+        }
+
+        if let Instruction::InlineWith(loc_a, centre_loc, loc_b) = self {
+            if centre_loc == to_replace {
+                *centre_loc = replacement.clone();
+            }
+            if loc_a == to_replace {
+                *loc_a = replacement.clone();
+            }
+            if loc_b == to_replace {
+                *loc_b = replacement.clone();
+            }
+            return;
         }
     }
 
@@ -118,7 +138,23 @@ impl Instruction {
         };
     }
 
+    pub fn locations(&self) -> Vec<Location> {
+        return match self {
+            Instruction::Absolute(location, _) => vec![location.clone()],
+            Instruction::Relative(location_a, _, location_b) => {
+                vec![location_a.clone(), location_b.clone()]
+            }
+            Instruction::Between(centre_loc, end_loc_a, end_loc_b) => {
+                vec![centre_loc.clone(), end_loc_a.clone(), end_loc_b.clone()]
+            }
+            Instruction::InlineWith(end_loc_a, centre_loc, end_loc_b) => {
+                vec![centre_loc.clone(), end_loc_a.clone(), end_loc_b.clone()]
+            }
+        };
+    }
+
     pub fn invert_relative(&self) -> Option<Instruction> {
+        // println!("Inverting: {:?}", self);
         return match self {
             Instruction::Relative(target_loc, relative_coords, source_loc) => Some(
                 Instruction::Relative(source_loc.clone(), -relative_coords, target_loc.clone()),
@@ -129,9 +165,17 @@ impl Instruction {
 
     pub fn calc_inlines(&self) -> Vec<Instruction> {
         return match self {
-            Instruction::Between(target_loc, location_a, location_b) => vec![
-                Instruction::InlineWith(location_a.clone(), target_loc.clone(), location_b.clone()),
-                Instruction::InlineWith(location_b.clone(), location_a.clone(), target_loc.clone()),
+            Instruction::Between(location_central, location_a, location_b) => vec![
+                Instruction::InlineWith(
+                    location_a.clone(),
+                    location_central.clone(),
+                    location_b.clone(),
+                ),
+                Instruction::InlineWith(
+                    location_b.clone(),
+                    location_central.clone(),
+                    location_a.clone(),
+                ),
             ],
             _ => vec![],
         };
@@ -181,7 +225,7 @@ fn parse_relative(instruction_parts: &Vec<&str>) -> Result<Instruction, ()> {
         return Err(());
     }
 
-    return Ok(Instruction::new_relative(
+    return Ok(Instruction::Relative(
         location,
         coords.expect("is not error"),
         location_a,
@@ -206,7 +250,7 @@ fn parse_between(instruction_parts: &Vec<&str>) -> Result<Instruction, ()> {
     let location = Location::from(location_id);
     let location_a = Location::from(a_id);
     let location_b = Location::from(b_id);
-    return Ok(Instruction::new_between(location, location_a, location_b));
+    return Ok(Instruction::Between(location, location_a, location_b));
 }
 
 fn parse_absolute(instruction_parts: &Vec<&str>) -> Result<Instruction, ()> {
@@ -227,21 +271,88 @@ fn parse_absolute(instruction_parts: &Vec<&str>) -> Result<Instruction, ()> {
     ));
 }
 
-#[derive(Debug, PartialEq, Eq, Hash, Clone)]
-pub struct Location(pub String);
-
-impl<'a> From<&'a str> for Location {
-    fn from(value: &str) -> Self {
-        return Location(value.to_string());
-    }
-}
-
-impl Location {
-    pub fn replace_from(&mut self, new_loc: &Location) {
-        self.0 = new_loc.0.clone();
-    }
-}
-
 fn is_uppercase(value: &str) -> bool {
     return value.to_uppercase() == value;
+}
+
+pub fn permute_instructions(instructions: &Vec<Instruction>) -> Vec<Instruction> {
+    let mut new_instructions = vec![];
+
+    for instruct in instructions {
+        new_instructions.push(instruct.clone());
+
+        if let Instruction::Relative(_, _, _) = instruct {
+            instruct
+                .invert_relative()
+                .iter()
+                .for_each(|invert_instruct| {
+                    // println!("Relative instruction: {:?}", invert_instruct);
+                    new_instructions.push(invert_instruct.clone());
+                });
+        }
+        if let Instruction::Between(centre_loc, loc_a, loc_b) = instruct {
+            new_instructions.push(Instruction::Between(
+                centre_loc.clone(),
+                loc_b.clone(),
+                loc_a.clone(),
+            ));
+
+            instruct.calc_inlines().iter().for_each(|inline_instruct| {
+                new_instructions.push(inline_instruct.clone());
+            });
+        }
+    }
+
+    return new_instructions;
+}
+
+#[cfg(test)]
+mod test {
+    use crate::instruction;
+
+    use super::*;
+
+    #[test]
+    pub fn should_parse_absolute_instruction() {
+        let instruction_text = "A is at 10606,13707";
+        let parts = instruction_text.split_whitespace().collect::<Vec<_>>();
+        let instruction = parse_absolute(&parts).expect("Should parse correctly");
+
+        assert_eq!(
+            instruction,
+            Instruction::Absolute(Location::from("A"), Coords::new(10606, 13707))
+        );
+    }
+
+    #[test]
+    pub fn should_parse_relative_instruction() {
+        let instruction_text = "B is +17,-161 from A";
+        let parts = instruction_text.split_whitespace().collect::<Vec<_>>();
+        let instruction = parse_relative(&parts).expect("Should parse correctly");
+
+        assert_eq!(
+            instruction,
+            Instruction::Relative(
+                Location::from("B"),
+                Coords::new(17, -161),
+                Location::from("A")
+            )
+        );
+    }
+
+    #[test]
+    pub fn should_parse_between_instruction() {
+        let instruction_text = "D is between E and B";
+        let parts = instruction_text.split_whitespace().collect::<Vec<_>>();
+        let instruction = parse_between(&parts).expect("Should parse correctly");
+
+        assert_eq!(
+            instruction,
+            Instruction::Between(
+                Location::from("D"),
+                Location::from("E"),
+                Location::from("B")
+            )
+        );
+    }
 }
