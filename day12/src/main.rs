@@ -43,24 +43,12 @@ fn main() {
     }
     println!("{:?}", room_paths);
 
-    // find_entrypoints_for(
-    //     WORKSHOP_ROOM,
-    //     &rooms,
-    //     N_RECURSIVE_DEPLOYMENTS,
-    //     &room_paths,
-    //     &direction::Direction::Left,
-    // );
-
     let mut prev_room_paths = room_paths;
 
     for recursion_depth in 1..N_RECURSIVE_DEPLOYMENTS {
         let mut recursive_room_paths = HashMap::new();
 
         for room in rooms.values() {
-            // if room.room_id != WORKSHOP_ROOM {
-            //     continue;
-            // }
-
             println!(
                 "Room {} | recursive mode :: depth {}",
                 room.room_id, recursion_depth

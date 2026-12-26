@@ -88,15 +88,10 @@ pub fn dijkstra_room_recursive(
     recursion_depth: usize,
     room_paths: &HashMap<char, HashMap<PathTerminus, Vec<Path>>>,
 ) -> HashMap<PathTerminus, Vec<Path>> {
-    let n_doors = room.n_doors(recursion_depth);
-    let n_doors_per_subroom = room.n_doors(recursion_depth - 1);
-
     let mut paths = HashMap::new();
-    // let mut terminus_paths = HashMap::new();
 
     let mut all_end_locations = HashSet::new();
 
-    // for door_idx in 0..n_doors {
     for end_dir in ALL_DIRECTIONS {
         for edge_room_coords in room.get_coords_in_dir(&end_dir) {
             let edge_subroom = room
@@ -117,27 +112,7 @@ pub fn dijkstra_room_recursive(
                 }
             }
         }
-
-        // all_end_locations.insert(WarehouseCoords::at_edge(
-        //     start_dir,
-        //     edge_subroom_idx,
-        //     door_idx % n_doors_per_subroom,
-        //     room.size,
-        // ));
     }
-    // }
-    // }
-
-    // println!("End locations: {:?}", all_end_locations);
-
-    // let start_location = WarehouseCoords::at_edge(Direction::Left, 2, 0, room.size);
-    // let paths = dijkstra_recursive(
-    //     room,
-    //     &start_location,
-    //     &all_end_locations,
-    //     recursion_depth,
-    //     room_paths,
-    // );
 
     for start_dir in ALL_DIRECTIONS {
         for edge_room_coords in room.get_coords_in_dir(&start_dir) {
@@ -169,57 +144,10 @@ pub fn dijkstra_room_recursive(
                         paths.insert(edge_terminus.clone(), terminus_paths);
                     }
                     all_end_locations.insert(start_location);
-                    // let start_location = WarehouseCoords::at_edge(
-                    //     start_dir.clone(),
-                    //     room_idx,
-                    //     door_idx % n_doors_per_subroom,
-                    //     room.size,
-                    // );
                 }
             }
         }
     }
-
-    // println!("End locations: {:?}", all_end_locations);
-    // for door_idx in 0..room.n_doors(recursion_depth) {
-    //     let room_idx = door_idx / n_doors_per_subroom;
-
-    //     for start_dir in ALL_DIRECTIONS {
-    //         let start_location = WarehouseCoords::at_edge(
-    //             start_dir.clone(),
-    //             room_idx,
-    //             door_idx % n_doors_per_subroom,
-    //             room.size,
-    //         );
-    //         all_end_locations.remove(&start_location);
-
-    //         let start_terminus = PathTerminus {
-    //             direction: start_location.direction.clone(),
-    //             door_idx: door_idx,
-    //         };
-
-    //         let terminus_paths = dijkstra_recursive(
-    //             room,
-    //             &start_location,
-    //             &all_end_locations,
-    //             recursion_depth,
-    //             room_paths,
-    //         );
-    //         if terminus_paths.len() > 0 {
-    //             paths.insert(start_terminus, terminus_paths);
-    //         }
-
-    //         // paths.insert(room.get_tile(coords), terminus_paths);
-    //         // paths.append(&mut dijkstra_recursive(
-    //         //     room,
-    //         //     &start_location,
-    //         //     &all_end_locations,
-    //         //     recursion_depth,
-    //         //     room_paths,
-    //         // ));
-    //         all_end_locations.insert(start_location);
-    //     }
-    // }
 
     return paths;
 }
