@@ -4,7 +4,7 @@ pub struct Room {
     pub room_id: char,
     pub recursive_deployment: Vec<Vec<char>>,
     pub mundane_deployment: Vec<Vec<Tile>>,
-    pub size: i32,
+    pub size: i64,
 }
 
 impl Room {
@@ -23,7 +23,7 @@ impl Room {
         return Some(self.recursive_deployment[coords.x as usize][coords.y as usize]);
     }
 
-    pub fn n_doors(&self, recursion_depth: usize) -> i32 {
+    pub fn n_doors(&self, recursion_depth: usize) -> i64 {
         if recursion_depth == 0 {
             return 1;
         } else if recursion_depth == 1 {
@@ -36,7 +36,7 @@ impl Room {
         &self,
         recursion_depth: usize,
         direction: &Direction,
-        door_idx: i32,
+        door_idx: i64,
     ) -> Option<Coords> {
         let n_doors = self.n_doors(recursion_depth);
         if door_idx >= n_doors {
@@ -201,7 +201,7 @@ impl TryFrom<&Vec<&str>> for Room {
             room_id,
             recursive_deployment,
             mundane_deployment,
-            size: expected_size as i32,
+            size: expected_size as i64,
         });
     }
 }

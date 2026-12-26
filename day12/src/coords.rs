@@ -3,9 +3,9 @@ use std::{fmt::Display, ops::Add};
 use crate::direction::Direction;
 
 #[derive(PartialEq, Eq, Hash, Clone, Debug)]
-pub struct Coords {
-    pub x: i32,
-    pub y: i32,
+pub struct Coords<D = i64> {
+    pub x: D,
+    pub y: D,
 }
 
 impl Display for Coords {
@@ -25,13 +25,13 @@ impl Add<&Coords> for &Coords {
     }
 }
 
-impl Coords {
+impl Coords<i64> {
     pub const UP: Coords = Coords { x: -1, y: 0 };
     pub const DOWN: Coords = Coords { x: 1, y: 0 };
     pub const LEFT: Coords = Coords { x: 0, y: -1 };
     pub const RIGHT: Coords = Coords { x: 0, y: 1 };
 
-    pub fn new(x: i32, y: i32) -> Coords {
+    pub fn new(x: i64, y: i64) -> Coords {
         return Coords { x, y };
     }
 
@@ -45,15 +45,15 @@ impl Coords {
         return self + &step;
     }
 
-    pub fn distance(&self, other: &Coords) -> i32 {
+    pub fn distance(&self, other: &Coords) -> i64 {
         return (self.x - other.x).abs() + (self.y - other.y).abs();
     }
 
-    pub fn vals(&self) -> (i32, i32) {
+    pub fn vals(&self) -> (i64, i64) {
         return (self.x, self.y);
     }
 
-    pub fn normal_to(&self, direction: &Direction) -> i32 {
+    pub fn normal_to(&self, direction: &Direction) -> i64 {
         return match direction {
             Direction::Up => self.y,
             Direction::Down => self.y,

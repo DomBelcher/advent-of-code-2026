@@ -35,7 +35,7 @@ impl Direction {
         };
     }
 
-    pub fn get_door_loc(&self, room_size: i32) -> Coords {
+    pub fn get_door_loc(&self, room_size: i64) -> Coords {
         let last_room_idx = room_size - 1;
         let door_loc = last_room_idx / 2;
 
@@ -47,7 +47,7 @@ impl Direction {
         };
     }
 
-    pub fn get_edge_loc(&self, room_size: i32, index: i32) -> Coords {
+    pub fn get_edge_loc(&self, room_size: i64, index: i64) -> Coords {
         let last_room_idx = room_size - 1;
 
         return match self {

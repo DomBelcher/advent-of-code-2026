@@ -5,7 +5,7 @@ use std::fmt::Debug;
 pub struct WarehouseCoords {
     pub room_coords: Coords,
     pub direction: Direction,
-    pub door_idx: i32,
+    pub door_idx: i64,
 }
 
 impl WarehouseCoords {
@@ -26,9 +26,9 @@ impl WarehouseCoords {
 
     pub fn at_edge(
         start_dir: Direction,
-        room_idx: i32,
-        start_door_idx: i32,
-        room_size: i32,
+        room_idx: i64,
+        start_door_idx: i64,
+        room_size: i64,
     ) -> WarehouseCoords {
         let room_coords = start_dir.get_edge_loc(room_size, room_idx);
         return WarehouseCoords {
@@ -38,7 +38,7 @@ impl WarehouseCoords {
         };
     }
 
-    pub fn move_room(&self, warehouse_size: i32) -> Option<WarehouseCoords> {
+    pub fn move_room(&self, warehouse_size: i64) -> Option<WarehouseCoords> {
         let next_room_coords = self.room_coords.step(&self.direction);
         if next_room_coords.x < 0
             || next_room_coords.x >= warehouse_size
@@ -55,7 +55,7 @@ impl WarehouseCoords {
         });
     }
 
-    pub fn other_room_doors(&self, n_doors: i32) -> Vec<WarehouseCoords> {
+    pub fn other_room_doors(&self, n_doors: i64) -> Vec<WarehouseCoords> {
         let mut doors = vec![];
 
         for other_direction in self.direction.others() {
@@ -82,7 +82,7 @@ impl WarehouseCoords {
         return doors;
     }
 
-    pub fn edge_door_idx(&self, doors_per_room: i32) -> i32 {
+    pub fn edge_door_idx(&self, doors_per_room: i64) -> i64 {
         let v = self.room_coords.normal_to(&self.direction) * doors_per_room + self.door_idx;
         // println!(
         //     "Edge door at {:?}, doors per room {}: {}",

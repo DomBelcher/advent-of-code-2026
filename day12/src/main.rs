@@ -17,7 +17,6 @@ use room::Room;
 use crate::{
     dijkstra::{dijkstra_room_mundane, dijkstra_room_recursive},
     path::{Path, PathTerminus},
-    recursive_solver::find_entrypoints_for,
 };
 
 // use crate::a_star::a_star_room_mundane;

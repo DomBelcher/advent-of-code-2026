@@ -52,9 +52,9 @@ impl Path {
     }
 
     pub fn new(
-        start_door_idx: i32,
+        start_door_idx: i64,
         start_dir: Direction,
-        end_door_idx: i32,
+        end_door_idx: i64,
         end_dir: Direction,
         n_steps: usize,
     ) -> Self {
@@ -75,7 +75,7 @@ impl Path {
 #[derive(PartialEq, Eq, Hash, Clone)]
 pub struct PathTerminus {
     pub direction: Direction,
-    pub door_idx: i32,
+    pub door_idx: i64,
 }
 
 impl PathTerminus {
