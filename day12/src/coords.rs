@@ -26,10 +26,10 @@ impl Add<&Coords> for &Coords {
 }
 
 impl Coords {
-    const UP: Coords = Coords { x: -1, y: 0 };
-    const DOWN: Coords = Coords { x: 1, y: 0 };
-    const LEFT: Coords = Coords { x: 0, y: -1 };
-    const RIGHT: Coords = Coords { x: 0, y: 1 };
+    pub const UP: Coords = Coords { x: -1, y: 0 };
+    pub const DOWN: Coords = Coords { x: 1, y: 0 };
+    pub const LEFT: Coords = Coords { x: 0, y: -1 };
+    pub const RIGHT: Coords = Coords { x: 0, y: 1 };
 
     pub fn new(x: i32, y: i32) -> Coords {
         return Coords { x, y };
@@ -61,4 +61,6 @@ impl Coords {
             Direction::Right => self.x,
         };
     }
+
+    // pub fn span_direction (direction: &Direction) -> Vec<Coords>
 }

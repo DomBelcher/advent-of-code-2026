@@ -4,6 +4,7 @@ mod dijkstra;
 mod direction;
 mod grid_location;
 mod path;
+mod recursive_solver;
 mod room;
 mod room_mode;
 mod tile;
@@ -16,11 +17,12 @@ use room::Room;
 use crate::{
     dijkstra::{dijkstra_room_mundane, dijkstra_room_recursive},
     path::{Path, PathTerminus},
+    recursive_solver::find_entrypoints_for,
 };
 
 // use crate::a_star::a_star_room_mundane;
 
-const FILENAME: &str = "./input/test.txt";
+const FILENAME: &str = "./input/input.txt";
 
 const WORKSHOP_ROOM: char = 'T';
 const N_RECURSIVE_DEPLOYMENTS: usize = 9;
@@ -31,7 +33,7 @@ fn main() {
 
     let mut room_paths: HashMap<char, HashMap<PathTerminus, Vec<Path>>> = HashMap::new();
 
-    for room in rooms.iter() {
+    for room in rooms.values() {
         println!("Room {} | mundane mode", room.room_id);
         let mundane_paths = dijkstra_room_mundane(&room);
         // terminus_paths.insert(, mundane_paths);
@@ -39,13 +41,22 @@ fn main() {
         println!("{:?}", mundane_paths.len());
         room_paths.insert(room.room_id, mundane_paths);
     }
+    println!("{:?}", room_paths);
+
+    // find_entrypoints_for(
+    //     WORKSHOP_ROOM,
+    //     &rooms,
+    //     N_RECURSIVE_DEPLOYMENTS,
+    //     &room_paths,
+    //     &direction::Direction::Left,
+    // );
 
     let mut prev_room_paths = room_paths;
 
     for recursion_depth in 1..N_RECURSIVE_DEPLOYMENTS {
         let mut recursive_room_paths = HashMap::new();
 
-        for room in rooms.iter() {
+        for room in rooms.values() {
             // if room.room_id != WORKSHOP_ROOM {
             //     continue;
             // }
@@ -62,7 +73,7 @@ fn main() {
         // println!("{}", prev_room_paths.len());
     }
 
-    for room in rooms.iter() {
+    for room in rooms.values() {
         if room.room_id != WORKSHOP_ROOM {
             continue;
         }
@@ -78,18 +89,20 @@ fn main() {
     }
 }
 
-fn parse_input(filename: &str) -> Result<Vec<Room>, ()> {
-    let mut rooms = vec![];
+fn parse_input(filename: &str) -> Result<HashMap<char, Room>, ()> {
+    let mut rooms = HashMap::new();
 
     let mut room_data = vec![];
     let file_data = fs::read_to_string(filename).map_err(|_| ())?;
     for line in file_data.lines() {
         if line.starts_with("Room ") && room_data.len() > 0 {
-            rooms.push(Room::try_from(&room_data)?);
+            let room = Room::try_from(&room_data)?;
+            rooms.insert(room.room_id, room);
             room_data = vec![];
         }
         room_data.push(line)
     }
-    rooms.push(Room::try_from(&room_data)?);
+    let room = Room::try_from(&room_data)?;
+    rooms.insert(room.room_id, room);
     return Ok(rooms);
 }

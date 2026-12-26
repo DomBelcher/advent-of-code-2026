@@ -40,10 +40,10 @@ impl Direction {
         let door_loc = last_room_idx / 2;
 
         return match self {
-            Direction::Up => Coords::new(door_loc, 0),
-            Direction::Down => Coords::new(door_loc, last_room_idx),
-            Direction::Left => Coords::new(0, door_loc),
-            Direction::Right => Coords::new(last_room_idx, door_loc),
+            Direction::Up => Coords::new(0, door_loc),
+            Direction::Down => Coords::new(last_room_idx, door_loc),
+            Direction::Left => Coords::new(door_loc, 0),
+            Direction::Right => Coords::new(door_loc, last_room_idx),
         };
     }
 
