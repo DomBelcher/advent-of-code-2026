@@ -90,6 +90,13 @@ impl WarehouseCoords {
         // );
         return v;
     }
+
+    pub fn to_terminus(&self) -> PathTerminus {
+        return PathTerminus {
+            direction: self.direction.clone(),
+            door_idx: self.door_idx,
+        };
+    }
 }
 
 impl Debug for WarehouseCoords {

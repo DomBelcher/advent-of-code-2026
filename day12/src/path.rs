@@ -33,6 +33,10 @@ impl Path {
         if &self.end == terminus {
             return Some(self.start.clone());
         }
+        println!(
+            "No opposite end for terminus {:?} in path {:?}",
+            terminus, self
+        );
         return None;
     }
 

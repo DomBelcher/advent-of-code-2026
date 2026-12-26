@@ -46,6 +46,22 @@ impl Room {
         return None;
     }
 
+    pub fn get_coords_in_dir(&self, direction: &Direction) -> Vec<Coords> {
+        let mut coords = vec![];
+        let (start_coords, increment) = match direction {
+            Direction::Up => (Coords::new(0, 0), Direction::Right),
+            Direction::Down => (Coords::new(self.size - 1, 0), Direction::Right),
+            Direction::Left => (Coords::new(0, 0), Direction::Down),
+            Direction::Right => (Coords::new(0, self.size - 1), Direction::Down),
+        };
+        let mut current_coords = start_coords;
+        while let Some(_) = self.get_recursive_room(&current_coords) {
+            coords.push(current_coords.clone());
+            current_coords = current_coords.step(&increment);
+        }
+        return coords;
+    }
+
     pub fn get_rooms_in_dir(&self, direction: &Direction) -> Vec<char> {
         let mut tiles = vec![];
         let (start_coords, increment) = match direction {
