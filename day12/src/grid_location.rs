@@ -1,7 +1,7 @@
-use crate::direction::{self, Direction};
+use crate::{coords::Coords, direction::Direction};
 
 pub struct GridLocation {
-    pub grid_coords: Vec<(usize, usize)>,
+    pub grid_coords: Vec<Coords>,
     pub direction: Direction,
 }
 

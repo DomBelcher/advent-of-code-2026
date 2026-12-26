@@ -1,0 +1,103 @@
+use crate::{coords::Coords, direction::Direction, path::PathTerminus, room};
+use std::fmt::Debug;
+
+#[derive(PartialEq, Eq, Hash, Clone)]
+pub struct WarehouseCoords {
+    pub room_coords: Coords,
+    pub direction: Direction,
+    pub door_idx: i32,
+}
+
+impl WarehouseCoords {
+    pub fn from_terminus(terminus: &PathTerminus, room_coords: Coords) -> Self {
+        return WarehouseCoords {
+            room_coords,
+            direction: terminus.direction.clone(),
+            door_idx: terminus.door_idx,
+        };
+    }
+
+    pub fn as_terminus(&self) -> PathTerminus {
+        return PathTerminus {
+            direction: self.direction.clone(),
+            door_idx: self.door_idx,
+        };
+    }
+
+    pub fn at_edge(
+        start_dir: Direction,
+        room_idx: i32,
+        start_door_idx: i32,
+        room_size: i32,
+    ) -> WarehouseCoords {
+        let room_coords = start_dir.get_edge_loc(room_size, room_idx);
+        return WarehouseCoords {
+            room_coords,
+            direction: start_dir,
+            door_idx: start_door_idx,
+        };
+    }
+
+    pub fn move_room(&self, warehouse_size: i32) -> Option<WarehouseCoords> {
+        let next_room_coords = self.room_coords.step(&self.direction);
+        if next_room_coords.x < 0
+            || next_room_coords.x >= warehouse_size
+            || next_room_coords.y < 0
+            || next_room_coords.y >= warehouse_size
+        {
+            return None;
+        }
+
+        return Some(WarehouseCoords {
+            room_coords: next_room_coords,
+            direction: self.direction.opposite(),
+            door_idx: self.door_idx,
+        });
+    }
+
+    pub fn other_room_doors(&self, n_doors: i32) -> Vec<WarehouseCoords> {
+        let mut doors = vec![];
+
+        for other_direction in self.direction.others() {
+            for door_idx in 0..n_doors {
+                doors.push(WarehouseCoords {
+                    room_coords: self.room_coords.clone(),
+                    direction: other_direction.clone(),
+                    door_idx,
+                })
+            }
+        }
+
+        for door_idx in 0..n_doors {
+            if door_idx == self.door_idx {
+                continue;
+            }
+            doors.push(WarehouseCoords {
+                room_coords: self.room_coords.clone(),
+                direction: self.direction.clone(),
+                door_idx,
+            })
+        }
+
+        return doors;
+    }
+
+    pub fn edge_door_idx(&self, doors_per_room: i32) -> i32 {
+        let v = self.room_coords.normal_to(&self.direction) * doors_per_room + self.door_idx;
+        // println!(
+        //     "Edge door at {:?}, doors per room {}: {}",
+        //     self, doors_per_room, v
+        // );
+        return v;
+    }
+}
+
+impl Debug for WarehouseCoords {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{}: {}-{}",
+            self.room_coords, self.direction, self.door_idx
+        )
+    }
+}

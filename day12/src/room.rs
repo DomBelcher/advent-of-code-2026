@@ -1,10 +1,50 @@
-use crate::tile::Tile;
+use crate::{coords::Coords, direction::Direction, tile::Tile};
 
 pub struct Room {
     pub room_id: char,
     pub recursive_deployment: Vec<Vec<char>>,
     pub mundane_deployment: Vec<Vec<Tile>>,
-    pub size: usize,
+    pub size: i32,
+}
+
+impl Room {
+    pub fn get_tile(&self, coords: &Coords) -> Option<&Tile> {
+        if coords.x < 0 || coords.x >= self.size || coords.y < 0 || coords.y >= self.size {
+            return None;
+        }
+
+        return Some(&self.mundane_deployment[coords.x as usize][coords.y as usize]);
+    }
+
+    pub fn get_recursive_room(&self, coords: &Coords) -> Option<char> {
+        if coords.x < 0 || coords.x >= self.size || coords.y < 0 || coords.y >= self.size {
+            return None;
+        }
+        return Some(self.recursive_deployment[coords.x as usize][coords.y as usize]);
+    }
+
+    pub fn n_doors(&self, recursion_depth: usize) -> i32 {
+        if recursion_depth == 0 {
+            return 1;
+        } else if recursion_depth == 1 {
+            return self.size;
+        }
+        return self.size.pow(recursion_depth as u32);
+    }
+
+    pub fn get_door_coords(
+        &self,
+        recursion_depth: usize,
+        direction: &Direction,
+        door_idx: i32,
+    ) -> Option<Coords> {
+        let n_doors = self.n_doors(recursion_depth);
+        if door_idx >= n_doors {
+            return None;
+        }
+
+        return None;
+    }
 }
 
 impl TryFrom<&Vec<&str>> for Room {
@@ -128,7 +168,7 @@ impl TryFrom<&Vec<&str>> for Room {
             room_id,
             recursive_deployment,
             mundane_deployment,
-            size: expected_size,
+            size: expected_size as i32,
         });
     }
 }

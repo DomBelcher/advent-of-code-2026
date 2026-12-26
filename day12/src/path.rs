@@ -1,9 +1,13 @@
-use crate::direction::Direction;
-use std::fmt::Debug;
+use crate::{
+    coords::Coords,
+    direction::{self, Direction},
+    warehouse_coords::WarehouseCoords,
+};
+use std::{fmt::Debug, panic::Location};
 
 pub struct Path {
-    pub in_location: Direction,
-    pub out_location: Direction,
+    pub start: PathTerminus,
+    pub end: PathTerminus,
     pub steps: usize,
 }
 
@@ -11,30 +15,81 @@ impl Debug for Path {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "{} -> {}: {}",
-            self.in_location, self.out_location, self.steps
+            "{}-{} -> {}-{} :: {}",
+            self.start.direction,
+            self.start.door_idx,
+            self.end.direction,
+            self.end.door_idx,
+            self.steps
         )
     }
 }
 
 impl Path {
+    pub fn opposte_end(&self, terminus: &PathTerminus) -> Option<PathTerminus> {
+        if &self.start == terminus {
+            return Some(self.end.clone());
+        }
+        if &self.end == terminus {
+            return Some(self.start.clone());
+        }
+        return None;
+    }
+
+    pub fn has_terminus(&self, terminus: &PathTerminus) -> bool {
+        return &self.start == terminus || &self.end == terminus;
+    }
+
     pub fn termini(&self) -> PathTermini {
         return PathTermini {
-            loc_a: self.in_location.clone(),
-            loc_b: self.out_location.clone(),
+            loc_a: self.start.clone(),
+            loc_b: self.end.clone(),
+        };
+    }
+
+    pub fn new(
+        start_door_idx: i32,
+        start_dir: Direction,
+        end_door_idx: i32,
+        end_dir: Direction,
+        n_steps: usize,
+    ) -> Self {
+        return Path {
+            start: PathTerminus {
+                direction: start_dir,
+                door_idx: start_door_idx,
+            },
+            end: PathTerminus {
+                direction: end_dir,
+                door_idx: end_door_idx,
+            },
+            steps: n_steps,
         };
     }
 }
 
+#[derive(PartialEq, Eq, Hash, Clone)]
 pub struct PathTerminus {
     pub direction: Direction,
-    pub indices: usize,
+    pub door_idx: i32,
+}
+
+impl PathTerminus {
+    pub fn to_warehouse_coords(&self, room_coords: Coords) -> WarehouseCoords {
+        return WarehouseCoords::from_terminus(self, room_coords);
+    }
+}
+
+impl Debug for PathTerminus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}-{}", self.direction, self.door_idx)
+    }
 }
 
 #[derive(Eq, Hash)]
 pub struct PathTermini {
-    loc_a: Direction,
-    loc_b: Direction,
+    loc_a: PathTerminus,
+    loc_b: PathTerminus,
 }
 
 impl PartialEq for PathTermini {
@@ -44,8 +99,8 @@ impl PartialEq for PathTermini {
     }
 }
 
-impl From<(&Direction, &Direction)> for PathTermini {
-    fn from(value: (&Direction, &Direction)) -> Self {
+impl From<(&PathTerminus, &PathTerminus)> for PathTermini {
+    fn from(value: (&PathTerminus, &PathTerminus)) -> Self {
         return PathTermini {
             loc_a: value.0.clone(),
             loc_b: value.1.clone(),

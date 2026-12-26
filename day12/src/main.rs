@@ -1,32 +1,80 @@
 mod a_star;
+mod coords;
+mod dijkstra;
 mod direction;
 mod grid_location;
 mod path;
 mod room;
 mod room_mode;
 mod tile;
+mod warehouse_coords;
 
 use std::{collections::HashMap, fs};
 
 use room::Room;
 
-use crate::a_star::a_star_room_mundane;
+use crate::{
+    dijkstra::{dijkstra_room_mundane, dijkstra_room_recursive},
+    path::{Path, PathTerminus},
+};
+
+// use crate::a_star::a_star_room_mundane;
 
 const FILENAME: &str = "./input/test.txt";
 
 const WORKSHOP_ROOM: char = 'T';
+const N_RECURSIVE_DEPLOYMENTS: usize = 9;
 
 fn main() {
     let rooms = parse_input(FILENAME).expect("Should parse correctly");
     println!("There are {} rooms", rooms.len());
 
-    let mut room_paths = HashMap::new();
+    let mut room_paths: HashMap<char, HashMap<PathTerminus, Vec<Path>>> = HashMap::new();
 
     for room in rooms.iter() {
-        println!("Room {}", room.room_id);
-        let mundane_paths = a_star_room_mundane(&room.mundane_deployment);
-        println!("{:?}", mundane_paths);
+        println!("Room {} | mundane mode", room.room_id);
+        let mundane_paths = dijkstra_room_mundane(&room);
+        // terminus_paths.insert(, mundane_paths);
+
+        println!("{:?}", mundane_paths.len());
         room_paths.insert(room.room_id, mundane_paths);
+    }
+
+    let mut prev_room_paths = room_paths;
+
+    for recursion_depth in 1..N_RECURSIVE_DEPLOYMENTS {
+        let mut recursive_room_paths = HashMap::new();
+
+        for room in rooms.iter() {
+            // if room.room_id != WORKSHOP_ROOM {
+            //     continue;
+            // }
+
+            println!(
+                "Room {} | recursive mode :: depth {}",
+                room.room_id, recursion_depth
+            );
+            let recursive_paths = dijkstra_room_recursive(&room, recursion_depth, &prev_room_paths);
+            println!("# of paths: {}", recursive_paths.len());
+            recursive_room_paths.insert(room.room_id, recursive_paths);
+        }
+        prev_room_paths = recursive_room_paths;
+        // println!("{}", prev_room_paths.len());
+    }
+
+    for room in rooms.iter() {
+        if room.room_id != WORKSHOP_ROOM {
+            continue;
+        }
+
+        println!("Room {} | recursive mode", room.room_id);
+        let recursive_paths =
+            dijkstra_room_recursive(&room, N_RECURSIVE_DEPLOYMENTS, &prev_room_paths);
+        println!(
+            "{:?}",
+            recursive_paths.iter().filter(|(_, paths)| paths.len() > 0)
+        );
+        // recursive_room_paths.insert(room.room_id, recursive_paths);
     }
 }
 
