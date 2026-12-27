@@ -141,7 +141,10 @@ pub fn dijkstra_room_recursive(
                         room_paths,
                     );
                     if terminus_paths.len() > 0 {
-                        paths.insert(edge_terminus.clone(), terminus_paths);
+                        paths.insert(
+                            start_location.as_warehouse_terminus(room.size, recursion_depth),
+                            terminus_paths,
+                        );
                     }
                     all_end_locations.insert(start_location);
                 }
@@ -184,17 +187,9 @@ fn dijkstra_recursive(
         let current_g_score = *g_scores.get(&current).expect("Should have G score");
 
         if let Some(end_loc) = end_locations.get(&current) {
-            // let new_path_start = PathTerminus {
-            //     direction: start_location.direction.clone(),
-            //     door_idx: start_location.edge_door_idx(n_doors_per_subroom),
-            // };
-            // let new_path_end = PathTerminus {
-            //     direction: end_loc.direction.clone(),
-            //     door_idx: end_loc.edge_door_idx(n_doors_per_subroom),
-            // };
             let new_path = Path {
-                start: start_location.as_terminus(),
-                end: end_loc.as_terminus(),
+                start: start_location.as_warehouse_terminus(room.size, recursion_depth),
+                end: end_loc.as_warehouse_terminus(room.size, recursion_depth),
                 steps: current_g_score,
             };
             paths.push(new_path);

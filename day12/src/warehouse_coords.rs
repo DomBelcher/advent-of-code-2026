@@ -24,6 +24,15 @@ impl WarehouseCoords {
         };
     }
 
+    pub fn as_warehouse_terminus(&self, room_size: i64, recursion_depth: usize) -> PathTerminus {
+        return PathTerminus {
+            direction: self.direction.clone(),
+            door_idx: self.room_coords.normal_to(&self.direction)
+                * room_size.pow(recursion_depth as u32)
+                + self.door_idx,
+        };
+    }
+
     pub fn at_edge(
         start_dir: Direction,
         room_idx: i64,
